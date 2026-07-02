@@ -248,6 +248,7 @@ vi.mock('@/contexts/LanguageContext', () => ({
         'app.learn.path.title': 'Path',
         'app.learn.chat.loading': 'Loading',
         'app.learn.chat.empty': 'Empty',
+        'app.learn.chat.languageMixReconnect': 'Reconnect voice to apply this language mix.',
         'app.learn.sessions.subtitle': 'Session list',
         'chat.placeholder': 'Message',
       })[key] || key,
@@ -410,6 +411,16 @@ describe('AppChatPage live2d avatar wiring', () => {
 
     expect(screen.queryByTestId('live2d-avatar')).not.toBeInTheDocument();
     expect(latestRealtimeOptions?.sessionParams?.avatarDirectives).toBe(false);
+  });
+
+  it('starts with the text chat input mounted', async () => {
+    render(<AppChatPage />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Realtime practice' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('chat-input')).toBeInTheDocument();
   });
 
   it('still saves finalized realtime voice messages with sequential sortOrder metadata', async () => {

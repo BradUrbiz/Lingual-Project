@@ -184,7 +184,7 @@ function createInitialAppChatState(): AppChatState {
     profileSummary: undefined,
     languageMixLevel: DEFAULT_LANGUAGE_MIX_LEVEL,
     languageMixNotice: null,
-    mode: 'realtime',
+    mode: 'text',
     inputValue: '',
     isSendingText: false,
     isSidebarExpanded: false,

@@ -2,6 +2,9 @@
 
 Status: ready to fire, 2026-07-04
 Owner: Product + Engineering
+Target harness: **GPT Deep Research** (ChatGPT). It has **no filesystem or repository access** —
+its entire context is the pasted prompt plus the attached files. Everything it needs must be in
+those two channels; everything else here is for us.
 
 ## Why this run exists
 
@@ -21,27 +24,28 @@ Track split (decided 2026-07-04):
 
 ## How to fire
 
-Invoke `/deep-research` with the args block below, verbatim. Precedent run: the Teacher-FDE SLA
-grounding (2026-06-27, Opus 4.8, 5 angles, 24 sources, adversarial 3-vote verification) — same
-rigor and output shape expected. Report destination:
-`docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md`.
+1. Open GPT Deep Research and **attach exactly two files**:
 
-## Files the agent must read before searching (and why these, only these)
-
-| File | Role |
+| Attachment | Role |
 |---|---|
-| `docs/Pedagogy Research/young-learners/ENGINE_CAPSULE.md` | What we run today, plus the explicit list of secondary-level assumptions under question. Frames every finding as a delta. |
+| `docs/Pedagogy Research/young-learners/ENGINE_CAPSULE.md` | Self-contained picture of what we run today + the explicit list of secondary-level assumptions under question + the task–target alignment thesis (folded in from `DESIGN_LANGUAGE.md` §A so that doc need not be attached). Frames every finding as a delta. |
 | `docs/school-integration/teacher-fde/RESEARCH_SLA_GROUNDING.md` | Our verified secondary-level grounding (F1–F8). Not to be re-verified generally — but each finding must be tested for whether it holds / inverts / goes inapplicable at 4–13. |
-| `docs/school-integration/teacher-fde/DESIGN_LANGUAGE.md` §A only | The task–target alignment spine. One research sub-question hangs on it (does "designed constraint on dialogue" survive play-based early childhood pedagogy?). |
 
-Deliberately NOT attached: `PEDAGOGY_ENGINE.md` and S1–S5 spec files (the capsule replaces them —
-full specs would anchor the research on our secondary-level choices and burn context), PRD/TECH_SPEC
+2. **Paste the prompt block below verbatim.**
+3. When the run finishes, save the report into the repo as
+   `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` (the agent cannot write files;
+   archiving is our step). Then distill it the way `RESEARCH_SLA_GROUNDING.md` distilled its run.
+
+Deliberately NOT attached: `PEDAGOGY_ENGINE.md` and the S1–S5 spec files (the capsule replaces
+them — full specs would anchor the research on our secondary-level choices and waste attachment
+context), `DESIGN_LANGUAGE.md` (only its §A thesis matters here and that is folded into the
+capsule; §B–§E would anchor the agent on secondary-level variables and archetypes), PRD/TECH_SPEC
 (product scope is not the research question), prior deep-research reports (superseded as inputs by
-the two grounding docs above).
+the two attachments).
 
 ---
 
-## The prompt (paste as `/deep-research` args)
+## The prompt (paste into GPT Deep Research, with the two attachments)
 
 ```
 Research question: For children ages 4-13 learning a foreign language through conversational-AI
@@ -51,16 +55,16 @@ elementary academies (~1-5 h/week, ages 7-13) — what does the SLA, child-devel
 child-computer-interaction evidence establish about how such practice must be designed, and where
 do the pedagogically meaningful AGE-BAND BOUNDARIES fall within 4-13?
 
-Read before searching:
-1. docs/Pedagogy Research/young-learners/ENGINE_CAPSULE.md — what we run today (an engine designed
-   and validated for ~13+), including the explicit list of secondary-level assumptions under
-   question. Every finding should land as a DELTA against this.
-2. docs/school-integration/teacher-fde/RESEARCH_SLA_GROUNDING.md — our adversarially-verified
-   secondary-level grounding (findings F1-F8). Do NOT re-verify these in general; DO test, for each
-   one your angles touch, whether it holds, inverts, or becomes inapplicable for 4-13.
-3. docs/school-integration/teacher-fde/DESIGN_LANGUAGE.md §A only — the task-target alignment
-   thesis ("an assignment is a designed constraint on an open-ended dialogue"). One sub-question
-   below tests whether this spine survives early-childhood pedagogy.
+Two files are attached; read both before searching:
+1. ENGINE_CAPSULE.md — what we run today (an AI speaking-practice engine designed and validated
+   for learners ~13+), including the explicit list of secondary-level assumptions under question,
+   our six pedagogy invariants, and our task-target alignment thesis. Every finding should land as
+   a DELTA against this.
+2. RESEARCH_SLA_GROUNDING.md — our verified secondary-level research grounding (findings F1-F8).
+   Do NOT re-verify these in general; DO test, for each one your searches touch, whether it holds,
+   inverts, or becomes inapplicable for ages 4-13.
+File paths mentioned inside the attachments are internal repository paths — ignore them; the two
+attachments are self-contained.
 
 HEADLINE DELIVERABLE — the age-band boundary verdict. Our working hypothesis to attack:
 pre-literate 4-6 / emergent-literacy 7-9 / fluent-literacy 10-13. For each of (a) corrective-
@@ -71,32 +75,34 @@ lines than our hypothesis — or shows a dimension where banding by age is the w
 below which boundary is a structurally DIFFERENT engine required, versus parameter modulation of
 the existing one?
 
+Cover these five angles:
+
 Angle 1 — Age effects and input regime. What does instructed-vs-immersion evidence (Barcelona Age
 Factor project and successors; East Asian early-EFL studies) say about early-start efficacy at
-different input intensities? Deliverables: the approximate input threshold (h/week) separating
+different input intensities? Deliverables: the approximate input threshold (hours/week) separating
 "younger-is-better" regimes from "older-learns-faster" regimes; what this implies for a product
 spanning a semi-immersion kindergarten segment AND a low-input academy segment; the development of
 metalinguistic awareness across 4-13 and its dependence on L1 literacy (Korean L1 specifically
 where evidence exists).
 
 Angle 2 — Corrective feedback and interaction for child L2 learners. Our highest-evidence
-secondary-level lever is corrective feedback with prompts/elicitation > recasts (F4/F5) — and the
-foundational Lyster & Ranta 1997 corpus was itself child (grade 4-6) French immersion. What do
-age-moderator meta-analyses and child-specific studies actually show for 4-6, 7-9, 10-13: when does
-elicitation/self-repair become usable; when does metalinguistic feedback start to work; what is the
-evidenced feedback posture for pre-literate learners (recast-and-flow? modeling and repetition?
-nothing explicit at all?); what is known about children's capacity for negotiation of meaning
-(Oliver and successors) and uptake?
+secondary-level lever is corrective feedback with prompts/elicitation > recasts (attached findings
+F4/F5) — and the foundational Lyster & Ranta 1997 corpus was itself child (grade 4-6) French
+immersion. What do age-moderator meta-analyses and child-specific studies actually show for 4-6,
+7-9, 10-13: when does elicitation/self-repair become usable; when does metalinguistic feedback
+start to work; what is the evidenced feedback posture for pre-literate learners (recast-and-flow?
+modeling and repetition? nothing explicit at all?); what is known about children's capacity for
+negotiation of meaning (Oliver and successors) and uptake?
 
 Angle 3 — Task shapes and session design for young learners. Task-based instruction adapted for
 children (input-based tasks — Shintani; child TBLT studies), TPR, story-based and narrative
 approaches, songs/chants/games, pretend-play and role-play with characters or puppets. Which task
 families have evidence per band; what replaces our information-gap / opinion-gap / decision-making
 set below the age where those work; attention-span and session-length evidence per band; the role
-of repetition and routine (vs. novelty) in early-childhood L2; whether the task-target alignment
-spine (DESIGN_LANGUAGE §A) survives — i.e., can a play-shaped task still be a designed constraint
-that makes target language necessary, or does early-childhood evidence favor input-flooding over
-target-forcing?
+of repetition and routine (vs. novelty) in early-childhood L2; whether our task-target alignment
+thesis (see ENGINE_CAPSULE.md, "The design spine") survives — i.e., can a play-shaped task still
+be a designed constraint that makes target language necessary, or does early-childhood evidence
+favor input-flooding over target-forcing?
 
 Angle 4 — Children and voice AI. Child ASR accuracy by age (especially 4-7: developmental
 pronunciation, pitch, disfluency) and the consequences for feedback gating — how conservative must
@@ -115,35 +121,43 @@ young learners — effects on engagement AND documented harms or motivational cr
 
 Cross-cutting requirements for every claim:
 - Tag with age band(s) [4-6] [7-9] [10-13] and population type (instructed EFL / immersion /
-  naturalistic-bilingual / L1) — do NOT let immersion findings masquerade as low-input-EFL findings;
-  the input-regime distinction is load-bearing for this product.
-- Where a claim touches one of the six engine invariants or one of F1-F8 (both listed in the
-  capsule), name it and state: holds / inverts / inapplicable — with the band it applies to.
-- Prefer meta-analyses and child-specific primary studies; East Asian EFL populations are
-  especially valuable; effect sizes and delayed-post-test results where available.
+  naturalistic-bilingual / L1) — do NOT let immersion findings masquerade as low-input-EFL
+  findings; the input-regime distinction is load-bearing for this product.
+- Where a claim touches one of the six engine invariants or one of F1-F8 (both in the
+  attachments), name it and state: holds / inverts / inapplicable — with the band it applies to.
+- Grade evidence strength explicitly per finding: meta-analysis / multiple independent studies /
+  single study / theory-only. Keep strong and weak evidence visibly separate; prefer meta-analyses
+  and child-specific primary studies; East Asian EFL populations are especially valuable; report
+  effect sizes and delayed-post-test results where available.
 
 Out of scope — do not spend budget: Korean market sizing, competitor analysis, legal/regulatory
-research (PIPA/COPPA compliance design is a separate track; note a regulation only where it
-directly constrains pedagogy or architecture, e.g., processing minors' voice data), engine
-implementation design, UI design.
+research (compliance design is a separate track; note a regulation only where it directly
+constrains pedagogy or architecture, e.g., processing minors' voice data), engine implementation
+design, UI design.
 
-Output: mirror the structure of RESEARCH_SLA_GROUNDING.md — Headline; Age-band boundary verdict
-(the headline deliverable, its own section); Confirmed findings (effect sizes, citations, explicit
-caveats); Refuted or unsupported common beliefs — especially commercially convenient ones (e.g.,
-"start at 4 or the window closes", "more correction = more learning", "kids learn effortlessly");
-Evidence gaps stated as gaps; Open questions our own product telemetry could answer; Implications
-for the engine, tagged per layer/invariant per band. Write the report to
-docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md.
+Structure the final report as:
+1. Headline (one paragraph).
+2. Age-band boundary verdict (the headline deliverable, its own section).
+3. Confirmed findings (numbered, each with effect sizes, citations, evidence grade, explicit
+   caveats, age-band and population tags, and any invariant/F1-F8 verdicts).
+4. Refuted or unsupported common beliefs — especially commercially convenient ones (e.g., "start
+   at 4 or the window closes", "more correction = more learning", "kids learn effortlessly").
+5. Evidence gaps, stated as gaps — do not paper over them with theory presented as findings.
+6. Open questions that a deployed product's own telemetry could answer.
+7. Implications for the engine, organized per layer/invariant per band.
+Include full source citations with links.
 ```
 
 ---
 
 ## What happens after the run
 
-1. Fold the report into a Track C engine-delta analysis (internal): per age band, which of S1–S5
+1. Archive the report as `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` and
+   distill a verified-claims summary from it (our step — the agent cannot write to the repo).
+2. Fold the report into a Track C engine-delta analysis (internal): per age band, which of S1–S5
    survives, which invariants flip, what new layers/render targets are required.
-2. Fire Track B (KR market/regulatory) as a separate `/deep-research` run — its prompt should be
-   written only after A's band verdict, since the viable band determines which market segment and
-   which regulations matter most.
-3. Only then: product decision on whether/where to enter, weighed against the current school-
+3. Fire Track B (KR market/regulatory) as a separate run — its prompt should be written only after
+   A's band verdict, since the viable band determines which market segment and which regulations
+   matter most.
+4. Only then: product decision on whether/where to enter, weighed against the current school-
    integration priority.

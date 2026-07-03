@@ -1,0 +1,70 @@
+graph TD
+  subgraph Backend["Backend (Flask)"]
+    Bootstrap["App Bootstrap &<br/>Shared Data Layer<br/>(main.py, database.py)"]
+    Auth["Auth & Identity"]
+    Practice["AI Tutor<br/>Practice Runtime"]
+    Pedagogy["Pedagogy Engine<br/>(feature-gated S1-S5)"]
+    Curriculum["Curriculum, Assignments<br/>& Analytics"]
+    SchoolOrg["School & Org<br/>Management"]
+    AdminReq["Admin, Onboarding<br/>Requests & Audit"]
+    Compliance["Compliance & Guardian"]
+    LMS["External LMS<br/>Integrations (Canvas+LTI)"]
+    Postgres["Postgres Migration<br/>Layer (Cloud SQL)"]
+    Async["Async Notifications<br/>(Outbox)"]
+  end
+
+  subgraph FunctionsDeploy["Cloud Functions (separate deploy)"]
+    Functions["functions/main.py"]
+  end
+
+  subgraph Frontend["Frontend (React SPA)"]
+    SPA["Frontend SPA"]
+  end
+
+  subgraph Infra["Platform Ops & Infra"]
+    Ops["firestore.rules, e2e/, scripts/"]
+  end
+
+  Bootstrap --> Auth
+  Bootstrap --> Practice
+  Bootstrap --> Curriculum
+  Bootstrap --> SchoolOrg
+  Bootstrap --> AdminReq
+  Bootstrap --> Compliance
+  Bootstrap --> LMS
+  Bootstrap --> Postgres
+  Bootstrap --> Async
+
+  Practice --> Pedagogy
+  Practice --> Compliance
+  Practice --> SchoolOrg
+  Practice --> Postgres
+
+  Curriculum --> Pedagogy
+  Curriculum --> LMS
+  Curriculum --> Compliance
+  Curriculum --> SchoolOrg
+  Curriculum --> Postgres
+
+  SchoolOrg --> Postgres
+
+  AdminReq --> Async
+  AdminReq --> Compliance
+  AdminReq --> SchoolOrg
+
+  LMS --> SchoolOrg
+
+  Async -.->|"outbox_emails/ doc<br/>(Firestore trigger, no code import)"| Functions
+  Functions -.->|"duplicated enqueue logic<br/>(functions/main.py:340-370)"| Async
+
+  SPA --> Auth
+  SPA --> Practice
+  SPA --> Curriculum
+  SPA --> SchoolOrg
+  SPA --> AdminReq
+  SPA --> Compliance
+  SPA --> LMS
+
+  Ops --> Bootstrap
+  Ops --> Postgres
+  Ops --> SPA

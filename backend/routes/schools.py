@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+from collections import deque
 from datetime import datetime
 
 from flask import Blueprint, jsonify, request
@@ -15,6 +17,16 @@ from backend.services.membership_context import (
 
 # Org-type vocabulary is owned by database.ALLOWED_ORG_TYPES (school-only tenancy).
 TEACHER_ALLOWED_ROLES = {"teacher", "school_admin"}
+
+# Brute-force defense for the class join-code endpoint (CWE-307). The code space
+# is only ~30 bits (31**6) and codes do not expire, so an authenticated account
+# is throttled to a small number of guesses per window. Per-uid *only*, and by
+# design: a whole classroom joining one code shares a school's NAT'd IP, so
+# per-IP throttling would lock out legitimate students. Residual threats
+# (multi-account attackers; per-instance in-memory state under Cloud Run
+# autoscaling) are documented in docs/school-integration/LIMITATIONS.md.
+JOIN_RATE_LIMIT_MAX = 10
+JOIN_RATE_LIMIT_WINDOW_SECONDS = 60.0
 
 
 def _timestamp_to_iso(value):
@@ -147,6 +159,21 @@ def build_school_payload(deps: RouteDeps, context: SchoolRequestContext) -> dict
 def create_schools_blueprint(deps: RouteDeps) -> Blueprint:
     bp = Blueprint("school_routes", __name__)
 
+    # Per-uid sliding-window guard, scoped to this blueprint instance: resets
+    # cleanly between tests and lives for the process lifetime in production.
+    _join_attempts: dict[str, deque] = {}
+
+    def _join_rate_limit_ok(uid: str) -> bool:
+        now = time.monotonic()
+        bucket = _join_attempts.setdefault(uid, deque())
+        cutoff = now - JOIN_RATE_LIMIT_WINDOW_SECONDS
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= JOIN_RATE_LIMIT_MAX:
+            return False
+        bucket.append(now)
+        return True
+
     @bp.route("/api/schools/current")
     @deps.login_required
     def api_current_school():
@@ -262,6 +289,12 @@ def create_schools_blueprint(deps: RouteDeps) -> Blueprint:
             uid = deps.get_current_user_uid()
             if not uid:
                 raise SchoolContextPermissionError("Authentication required.")
+
+            if not _join_rate_limit_ok(uid):
+                return jsonify({
+                    "success": False,
+                    "error": "Too many join attempts. Please wait a minute and try again.",
+                }), 429
 
             data = request.get_json() or {}
             raw_code = _normalize_string(data.get("joinCode")).upper()

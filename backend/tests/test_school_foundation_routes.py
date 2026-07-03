@@ -832,6 +832,51 @@ class SchoolFoundationRoutesTestCase(unittest.TestCase):
         response = self.client.post('/api/schools/join', json={'joinCode': 'ZZZZZZ'})
         self.assertEqual(response.status_code, 404)
 
+    def test_join_is_rate_limited_per_uid_after_repeated_attempts(self):
+        # Brute-force defense (CWE-307): a single account may only attempt a
+        # small number of join-code guesses per window before being throttled.
+        from backend.routes.schools import JOIN_RATE_LIMIT_MAX
+
+        with self.client.session_transaction() as flask_session:
+            flask_session['user'] = {
+                'uid': 'attacker-1',
+                'email': 'attacker@example.com',
+                'name': 'Attacker',
+                'active_membership_id': None,
+            }
+
+        # The budget's worth of guesses are allowed (each an invalid code -> 404).
+        for _ in range(JOIN_RATE_LIMIT_MAX):
+            resp = self.client.post('/api/schools/join', json={'joinCode': 'ZZZZZZ'})
+            self.assertEqual(resp.status_code, 404)
+
+        # The next attempt in the same window is throttled, not evaluated.
+        throttled = self.client.post('/api/schools/join', json={'joinCode': 'ZZZZZZ'})
+        self.assertEqual(throttled.status_code, 429)
+
+    def test_join_rate_limit_is_isolated_per_uid(self):
+        # One account exhausting its budget must not block a different student
+        # from joining — otherwise one attacker could deny-of-service the whole
+        # class's ability to join.
+        from backend.routes.schools import JOIN_RATE_LIMIT_MAX
+
+        class_id, _org_id = self._bootstrap_school()
+        self.client.post(f'/api/teacher/classes/{class_id}/join-code')
+        code = self.fake_db.classes[class_id]['join_code']
+
+        with self.client.session_transaction() as flask_session:
+            flask_session['user'] = {'uid': 'attacker-1', 'email': 'a@x.com',
+                                     'name': 'A', 'active_membership_id': None}
+        for _ in range(JOIN_RATE_LIMIT_MAX + 1):
+            self.client.post('/api/schools/join', json={'joinCode': 'ZZZZZZ'})
+
+        # A different, unrelated student joins with a valid code and succeeds.
+        with self.client.session_transaction() as flask_session:
+            flask_session['user'] = {'uid': 'student-1', 'email': 's@x.com',
+                                     'name': 'S', 'active_membership_id': None}
+        resp = self.client.post('/api/schools/join', json={'joinCode': code})
+        self.assertEqual(resp.status_code, 201)
+
     def test_teacher_can_view_roster_and_remove_student(self):
         class_id, _org_id = self._bootstrap_school()
         self.fake_db.enrollments[f'{class_id}_student-1'] = {

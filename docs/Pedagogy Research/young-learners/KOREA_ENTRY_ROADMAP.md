@@ -29,10 +29,15 @@ Owner: Product + Engineering
 
 ## Pilot prerequisites (before ANY minor-focused pilot)
 
-- [ ] Revert the voice-consent pilot override (`compliance.py:119` returns True unconditionally;
-      prior gate preserved in the comment). Guardian consent must actually gate voice.
-- [ ] VoiceConsentPage Korean strings (22, incl. 10 legal-sensitive) — held for counsel; the
-      Track B deferral defers the *research*, not this product gate.
+- [x] **DONE 2026-07-05** — Voice-consent gate restored (`compliance._compute_voice_allowed` +
+      `build_voice_block_reasons` revert `c8f86d1`). Voice now requires the student's own grant
+      and an explicit guardian revoke always blocks; the 3 skipped voice-block route tests are
+      re-enabled. Note: `auto_grant_voice_consent_for_pilot` still grants on enrollment (pilot
+      onboarding posture) — revisit for PIPA under-14 in L4/Track B. See LIMITATIONS
+      "Voice-consent gate RESTORED".
+- [x] **DONE 2026-07-05** — VoiceConsentPage Korean strings shipped (~28 keys,
+      `compliance.voiceConsent.*`, EN byte-identical fallbacks). User released the counsel hold
+      per the product-first decision; copy stays machine-drafted pending counsel (LIMITATIONS ss).
 
 ## D1 design decisions (recorded)
 

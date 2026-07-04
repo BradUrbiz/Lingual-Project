@@ -115,6 +115,27 @@ def proficiency_gate_enabled() -> bool:
     return os.environ.get("PEDAGOGY_ENGINE_PROFICIENCY_GATE", "").strip().lower() in _TRUTHY
 
 
+def scripted_tasks_enabled() -> bool:
+    """Young-learner D3 — the scripted_practice task family (default off).
+
+    Reads PEDAGOGY_ENGINE_SCRIPTED_TASKS. Gates route acceptance of the
+    'scripted_practice' taskType and the scriptedTasksEnabled field the
+    builder uses to show/hide the format radio. Rendering is data-driven by
+    the persisted enum, not this flag: a pre-existing scripted row degrades
+    gracefully to the default template if the flag is later reverted."""
+    return os.environ.get("PEDAGOGY_ENGINE_SCRIPTED_TASKS", "").strip().lower() in _TRUTHY
+
+
+def asr_posture_enabled() -> bool:
+    """Young-learner D4 — child ASR posture (default off).
+
+    Reads PEDAGOGY_ENGINE_ASR_POSTURE. Gates the voice-only stance lines
+    (invariant 4 baseline + the YL34 gated retry posture), the promote-back
+    coach-track threshold delta, and the chip-prompt caution line. Text
+    prompts are untouched regardless of this flag."""
+    return os.environ.get("PEDAGOGY_ENGINE_ASR_POSTURE", "").strip().lower() in _TRUTHY
+
+
 def teacher_preview_enabled() -> bool:
     """L8 Teacher Preview — read-only teacher view of the compiled prompt plan.
     Default off; read-only/additive (no live-path effect)."""
@@ -171,6 +192,10 @@ def resolve_assignment_system_prompt(
     ``proficiency_gate`` (young-learner D1) floors every feedback route to
     recast-first below the proficiency floor. It is ``None`` unless the gate flag
     is on, and None renders byte-identically to today.
+
+    D4 (young-learner child ASR posture) computes ``asr_posture_enabled()`` and
+    threads it through so the renderer can append the voice-only invariant-4 +
+    YL34 stance lines; off (default) renders byte-identically to today.
     """
     correction_light = promote_back_enabled() and coach_chips_enabled()
     return render_assignment_prompt(
@@ -182,4 +207,5 @@ def resolve_assignment_system_prompt(
         ),
         surface,
         correction_light=correction_light,
+        asr_posture=asr_posture_enabled(),
     )

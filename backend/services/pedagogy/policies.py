@@ -122,6 +122,15 @@ def _derived_output_policy_defaults(
     normalized_feedback_mode = _feedback_mode(feedback_mode)
     evidence = evidence if isinstance(evidence, dict) else {}
 
+    if normalized_task_type == "scripted_practice":
+        # D3: repeat-after turns are legitimately short (a single script
+        # line). Early return BEFORE the evidence-minTurns and feedback-mode
+        # bumps below so they cannot re-raise this floor.
+        derived["min_student_turn_words"] = 3
+        derived["follow_up_pressure"] = "light"
+        derived["allow_clarification_requests"] = True
+        return derived
+
     if normalized_task_type == "information_gap":
         derived["min_student_turn_words"] = 6
         derived["follow_up_pressure"] = "balanced"

@@ -33,6 +33,7 @@ from backend.services.pedagogy.integration import (
     alignment_view_enabled,
     debrief_enabled,
     debrief_rollup_enabled,
+    scripted_tasks_enabled,
     teacher_preview_enabled,
     uptake_trace_enabled,
     voice_fidelity_enabled,
@@ -262,6 +263,7 @@ def create_curriculum_admin_blueprint(deps: RouteDeps) -> Blueprint:
             return jsonify({
                 'success': True,
                 'assignments': _serialize_assignments_with_class_names(deps, assignments),
+                'scriptedTasksEnabled': scripted_tasks_enabled(),
             })
         except SchoolContextPermissionError as exc:
             return jsonify({'success': False, 'error': str(exc)}), 403
@@ -347,8 +349,20 @@ def create_curriculum_admin_blueprint(deps: RouteDeps) -> Blueprint:
             target_language_intensity = _normalize_string(data.get('targetLanguageIntensity')) or 'balanced'
             task_type = _normalize_string(data.get('taskType')) or 'decision_making'
 
-            if task_type not in {'information_gap', 'opinion_gap', 'decision_making', 'custom_prompt'}:
+            # D3: 'scripted_practice' is accepted only when the flag is on —
+            # off, it keeps hitting the same 400 as any other unknown type.
+            allowed_task_types = {'information_gap', 'opinion_gap', 'decision_making', 'custom_prompt'}
+            if scripted_tasks_enabled():
+                allowed_task_types = allowed_task_types | {'scripted_practice'}
+
+            if task_type not in allowed_task_types:
                 return jsonify({'success': False, 'error': 'Invalid taskType.'}), 400
+
+            if task_type == 'scripted_practice' and not (target_expressions or target_vocabulary):
+                return jsonify({
+                    'success': False,
+                    'error': 'scripted_practice requires at least one target expression or target vocabulary item.',
+                }), 400
 
             if not title:
                 return jsonify({'success': False, 'error': 'title is required.'}), 400

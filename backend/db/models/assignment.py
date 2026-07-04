@@ -69,7 +69,7 @@ class Assignment(Base):
         ),
         CheckConstraint(
             "task_type in ('information_gap', 'opinion_gap', 'decision_making', "
-            "'custom_prompt')",
+            "'custom_prompt', 'scripted_practice')",
             name='task_type',
         ),
         CheckConstraint(

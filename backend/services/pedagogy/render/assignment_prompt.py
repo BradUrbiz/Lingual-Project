@@ -31,8 +31,20 @@ from backend.services.pedagogy.plan import PromptPlan
 from backend.services.pedagogy.routing import recycling_directive_lines
 
 
-def render_assignment_prompt(plan: PromptPlan, surface: str = "text", correction_light: bool = False) -> str:
-    """Render ``plan`` to a system-prompt string for ``surface`` ("voice"/"text")."""
+def render_assignment_prompt(
+    plan: PromptPlan,
+    surface: str = "text",
+    correction_light: bool = False,
+    asr_posture: bool = False,
+) -> str:
+    """Render ``plan`` to a system-prompt string for ``surface`` ("voice"/"text").
+
+    ``asr_posture`` (young-learner D4) is off by default; when on AND
+    ``surface == "voice"`` it appends the invariant-4 mishearing-tolerance line
+    (plus the YL34 gated retry lines when ``plan.proficiency_gate.gated``) into
+    the TUTOR STANCE block. Off, or on the text surface (typed input has no
+    ASR), rendering is byte-identical.
+    """
     base_prompt = plan.base_prompt
 
     # Raw tutor mode: engine off, teacher's instructions pass through untouched.
@@ -53,6 +65,13 @@ def render_assignment_prompt(plan: PromptPlan, surface: str = "text", correction
     if teacher_guidance:
         pre_stance.append(teacher_guidance)
 
+    asr_lines: list[str] = []
+    if asr_posture and surface == "voice":
+        from backend.services.pedagogy.asr_posture import asr_stance_lines
+        asr_lines = asr_stance_lines(
+            bool(plan.proficiency_gate and plan.proficiency_gate.gated), surface
+        )
+
     # The one behaviour win: target-type-aware correction routing.
     stance = _build_tutor_stance(
         plan.feedback_policy,
@@ -62,10 +81,16 @@ def render_assignment_prompt(plan: PromptPlan, surface: str = "text", correction
         correction_light=correction_light,
         affect=plan.affect,
         proficiency_gate=plan.proficiency_gate,
+        asr_stance_lines=asr_lines,
     )
 
+    # D3 selective passthrough: the real task type is threaded through ONLY for
+    # scripted_practice, whose template actually fires; the four legacy types
+    # keep the dead task_type="" quirk so every existing prompt stays
+    # byte-identical (see docs/superpowers/specs/2026-07-05-pedagogy-yl-asr-
+    # posture-scripted-family-design.md).
     task_directive = build_task_template_prompt(
-        task_type="",
+        task_type=plan.task_type if plan.task_type == "scripted_practice" else "",
         assignment=assignment,
         curriculum=curriculum,
         pedagogy=pedagogy,

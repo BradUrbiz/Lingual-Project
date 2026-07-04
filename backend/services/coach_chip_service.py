@@ -55,7 +55,7 @@ def _turn_had_corrective_signal(events: object, turn_index: int) -> bool:
 
 def generate_coach_chip(deps: Any, bootstrap: dict, uid: str, session_id: str, turn_index: int) -> dict | None:
     from backend.services.pedagogy.integration import (
-        coach_chips_enabled, chip_fast_gate_enabled,
+        coach_chips_enabled, chip_fast_gate_enabled, asr_posture_enabled,
     )
     from backend.services.pedagogy.language_signal import (
         detect_target_language_shortfall, produced_target_language,
@@ -141,7 +141,24 @@ def generate_coach_chip(deps: Any, bootstrap: dict, uid: str, session_id: str, t
         surface = "voice" if "voice" in str(session.get("modality") or "").lower() else "text"
         ui_language = _s(session.get("ui_language")) or "en"
 
-        prompt_messages = build_coach_chip_prompt(window, targets, feedback_policy, surface, ui_language)
+        # ASR posture (D4): a proficiency-gated learner's transcripts may carry
+        # recognition errors, so the coach track gets a caution line + a higher
+        # promote-back threshold. One profile read per coach round-trip (only
+        # once the gate has opened and a chip is actually about to be
+        # generated); wrapped so any reader failure degrades to ungated,
+        # never a 500.
+        asr_gated = False
+        if asr_posture_enabled():
+            try:
+                from backend.services.practice_analytics import compute_student_proficiency_gate
+                gate = compute_student_proficiency_gate(deps.db, uid)
+                asr_gated = bool(gate is not None and gate.gated)
+            except Exception:
+                asr_gated = False
+
+        prompt_messages = build_coach_chip_prompt(
+            window, targets, feedback_policy, surface, ui_language, asr_caution=asr_gated,
+        )
         response = client.chat.completions.create(
             model=COACH_CHIP_MODEL,
             messages=prompt_messages,
@@ -191,6 +208,7 @@ def generate_coach_chip(deps: Any, bootstrap: dict, uid: str, session_id: str, t
                 from backend.services.pedagogy.promote_back import decide_promote_back, build_promote_prompt
                 decision, new_promote_state = decide_promote_back(
                     target_state.get("promote_back_state"), serialized, feedback_policy, turn_index,
+                    threshold_delta=1 if asr_gated else 0,
                 )
                 target_state["promote_back_state"] = new_promote_state
                 if decision.promote:

@@ -212,6 +212,7 @@ class ImportBoundaryTestCase(unittest.TestCase):
             "import backend.services.pedagogy.uptake\n"
             "import backend.services.pedagogy.voice_fidelity\n"
             "import backend.services.pedagogy.proficiency_gate\n"
+            "import backend.services.pedagogy.asr_posture\n"
             "forbidden = sorted(\n"
             "    m for m in sys.modules\n"
             "    if 'openai' in m.lower()\n"

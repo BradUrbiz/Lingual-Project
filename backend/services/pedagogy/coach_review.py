@@ -190,9 +190,17 @@ def build_coach_chip_prompt(
     feedback_policy: dict,
     surface: str,
     ui_language: str,
+    *,
+    asr_caution: bool = False,
 ) -> list[dict]:
     """Build [system, user] for a LIVE per-turn chip: at most one correction for
-    the latest learner turn, or none. Leaner sibling of build_coach_review_prompt."""
+    the latest learner turn, or none. Leaner sibling of build_coach_review_prompt.
+
+    ``asr_caution`` (young-learner D4, default False): appends one caution line
+    warning the model that the transcript may carry recognition errors. The
+    caller (coach_chip_service) sets this only when the ASR-posture flag is on
+    AND the student's proficiency gate is on, so the prompt is byte-identical
+    otherwise."""
     mode = _s((feedback_policy or {}).get("mode")) or "balanced"
     is_voice = surface == "voice"
 
@@ -208,6 +216,11 @@ def build_coach_chip_prompt(
         rules.append(
             "This was a SPOKEN turn: set confidence_caveat=true on a correction that depends "
             "on possibly-misheard (low ASR-confidence) audio."
+        )
+    if asr_caution:
+        rules.append(
+            "Transcripts of this learner's speech may contain recognition errors; do not base "
+            "a chip on wording you are not confident was actually said."
         )
     rules.append(
         'Return STRICT JSON. Either {"chip": null} when there is nothing worth saying, or '

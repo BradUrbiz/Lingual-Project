@@ -82,13 +82,19 @@ def decide_promote_back(
     chip: dict,
     feedback_policy: dict,
     turn_index: int,
+    threshold_delta: int = 0,
 ) -> tuple[PromoteDecision, dict]:
     """Pure. Returns (decision, new_state); never mutates the input.
 
     Always counts the candidate. Promotes only when the recurrence count crosses
     the mode-modulated threshold AND the cooldown and per-session cap allow it.
     On promote: reset that signature's count, stamp the turn, bump the session
-    count (the three orthogonal over-promotion guards)."""
+    count (the three orthogonal over-promotion guards).
+
+    ``threshold_delta`` (young-learner D4, default 0): added to whichever
+    mode threshold applies before the comparison — the ASR-posture coach-track
+    lever for a proficiency-gated learner (one more repeat required before
+    promoting, since a "repeat" may really be a misheard transcript)."""
     state = _normalize_state(promote_state)
     counts = dict(state["counts"])
     sig = error_signature(chip)
@@ -96,7 +102,7 @@ def decide_promote_back(
 
     reason = "hard_target" if sig.startswith("focus_grammar:") else "repeat"
     reg_threshold, hard_threshold = mode_threshold(feedback_policy)
-    threshold = hard_threshold if reason == "hard_target" else reg_threshold
+    threshold = (hard_threshold if reason == "hard_target" else reg_threshold) + threshold_delta
 
     last = state["last_promoted_turn"]
     cooldown_ok = last is None or (turn_index - last) >= PROMOTE_COOLDOWN_TURNS

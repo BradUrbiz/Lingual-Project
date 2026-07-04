@@ -265,6 +265,22 @@ _TASK_TEMPLATE_RULES = {
             "declined, a clear decision with justification."
         ),
     },
+    "scripted_practice": {
+        "headline": (
+            "Treat the exchange as scripted repeat-after practice where the teacher's target expressions are "
+            "the script: model each line clearly, have the learner repeat it, then invite a brief variation "
+            "before moving to the next line."
+        ),
+        "phases": [
+            "Open by setting the scene in one line, then model the first script line clearly and invite the learner to repeat it.",
+            "After each successful repeat, prompt one short variation of the same line (swap a word, or answer it) before moving to the next script line.",
+            "Close with a quick re-performance of the practiced lines without you modeling them first.",
+        ],
+        "completion": (
+            "Do not treat the task as complete until every script line has been attempted at least once, with "
+            "both a repeat and one variation."
+        ),
+    },
 }
 
 _DEFAULT_TASK_TEMPLATE_RULE = {
@@ -491,6 +507,27 @@ def build_task_template_prompt(
         ],
         f"Completion gate: {template_rule['completion']}",
     ]
+
+    if task_type == "scripted_practice":
+        # D3: the script is the teacher's target expressions (+ vocabulary as
+        # fallback/extra lines), plus the YL34 retry rule and the short-turn
+        # allowance for repeat-after turns.
+        script_lines = _tt_unique_preserving_order(
+            _tt_normalize_string_list(mapping.get("targetExpressions"))
+            + _tt_normalize_string_list(mapping.get("targetVocabulary"))
+        )
+        if script_lines:
+            lines.append(
+                "Script lines, in order: "
+                + " ".join(f"{index}) {line}" for index, line in enumerate(script_lines, start=1))
+            )
+        lines.append(
+            "If a repeat misses, model the line once more slowly — never ask the learner to "
+            "repeat the same line more than twice in a row; vary it or move on."
+        )
+        lines.append(
+            "Single-line learner turns are correct here; do not press for longer turns during repeats."
+        )
 
     task_model = _tt_normalize_string(pedagogy.get("taskModel"))
     if task_model:
@@ -1002,7 +1039,10 @@ def _resolve_canvas_generated_bootstrap(
 
     mapping_dto["outputPolicy"] = serialize_output_policy(
         None,
-        task_type="",
+        # D3 selective passthrough: real task type ONLY for scripted_practice
+        # (whose output-policy floor must actually apply); the four legacy
+        # types keep the dead task_type="" quirk for byte-identical prompts.
+        task_type=assignment_task_type if assignment_task_type == "scripted_practice" else "",
         evidence=pedagogy_context.get("evidence"),
         feedback_mode=(mapping_dto.get("feedbackPolicy") or {}).get("mode", "balanced"),
     )
@@ -1315,6 +1355,7 @@ def _build_tutor_stance(
     correction_light: bool = False,
     affect: Any = None,
     proficiency_gate: Any = None,
+    asr_stance_lines: list[str] | None = None,
 ) -> str:
     normalized_feedback = normalize_feedback_policy(feedback_policy)
     normalized_scaffold = normalize_scaffold_policy(scaffold_policy)
@@ -1422,11 +1463,18 @@ def _build_tutor_stance(
             for line in affect_stance_lines(affect, correction_light=correction_light)
         )
 
+    # D4 ASR posture: pre-built voice-only stance lines (invariant 4 baseline +
+    # YL34 gated retry posture). The caller (render_assignment_prompt) only
+    # supplies non-empty lines when asr_posture is on AND surface=="voice", so
+    # this is byte-identical whenever the flag is off or on the text surface.
+    asr_block = "".join(f"- {line}\n" for line in (asr_stance_lines or []))
+
     return (
         "TUTOR STANCE:\n"
         f"- {feedback_line}\n"
         f"{repair_block}"
         f"{affect_block}"
+        f"{asr_block}"
         f"- {scaffold_line}\n"
         f"- {modeling_line}\n"
         f"- {output_line}\n"

@@ -1,5 +1,7 @@
 import json
+import os
 import unittest
+from unittest import mock
 
 from flask import Flask, session
 
@@ -472,6 +474,74 @@ class CurriculumAdminRoutesTestCase(unittest.TestCase):
         self.assertEqual(stored['target_vocabulary'], ['reservar', 'camarero'])
         self.assertEqual(stored['focus_grammar'], ['conditional politeness'])
         self.assertEqual(stored['teacher_notes'], 'Push for full-sentence responses.')
+
+    # -----------------------------------------------------------------------
+    # D3 scripted_practice task family (PEDAGOGY_ENGINE_SCRIPTED_TASKS)
+    # -----------------------------------------------------------------------
+
+    def _scripted_payload(self, **overrides):
+        payload = {
+            'title': 'Cafe Ordering Drill',
+            'instructions': 'Model and repeat the ordering script.',
+            'generatedScenario': 'You are ordering a coffee at a busy cafe.',
+            'targetExpressions': ['Could I have a coffee, please?'],
+            'taskType': 'scripted_practice',
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_scripted_practice_rejected_when_flag_off(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '0'}):
+            response = self.client.post(
+                '/api/teacher/classes/class-1/assignments', json=self._scripted_payload()
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()['error'], 'Invalid taskType.')
+
+    def test_scripted_practice_rejected_when_flag_absent(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('PEDAGOGY_ENGINE_SCRIPTED_TASKS', None)
+            response = self.client.post(
+                '/api/teacher/classes/class-1/assignments', json=self._scripted_payload()
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()['error'], 'Invalid taskType.')
+
+    def test_scripted_practice_accepted_when_flag_on_with_expressions(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '1'}):
+            response = self.client.post(
+                '/api/teacher/classes/class-1/assignments', json=self._scripted_payload()
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()['assignment']['taskType'], 'scripted_practice')
+
+    def test_scripted_practice_accepted_on_vocabulary_alone(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        payload = self._scripted_payload(targetExpressions=[], targetVocabulary=['coffee'])
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '1'}):
+            response = self.client.post('/api/teacher/classes/class-1/assignments', json=payload)
+        self.assertEqual(response.status_code, 201)
+
+    def test_scripted_practice_requires_expressions_or_vocabulary(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        payload = self._scripted_payload(targetExpressions=[])
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '1'}):
+            response = self.client.post('/api/teacher/classes/class-1/assignments', json=payload)
+        self.assertEqual(response.status_code, 400)
+        self.assertNotEqual(response.get_json()['error'], 'Invalid taskType.')
+        self.assertIn('scripted_practice', response.get_json()['error'])
+
+    def test_scripted_tasks_enabled_flag_reflected_on_class_assignment_list(self):
+        self._set_session_user('teacher-1', 'mem-teacher')
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '0'}):
+            response_off = self.client.get('/api/teacher/classes/class-1/assignments')
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_SCRIPTED_TASKS': '1'}):
+            response_on = self.client.get('/api/teacher/classes/class-1/assignments')
+        self.assertFalse(response_off.get_json()['scriptedTasksEnabled'])
+        self.assertTrue(response_on.get_json()['scriptedTasksEnabled'])
 
     def test_teacher_can_generate_assignment_draft_from_source_text(self):
         self._set_session_user('teacher-1', 'mem-teacher')

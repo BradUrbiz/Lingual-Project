@@ -338,10 +338,11 @@ substitutions:
   # (REPLACE-safe: no live flag existed, so '0' is a no-op). Rollback:
   # --update-env-vars REALTIME_SPECULATIVE_RESPONSE=0.
   # Young-learner D1 proficiency-gated feedback direction (ENGINE_DELTA.md D1,
-  # RESEARCH_YL_GROUNDING.md YL12/YL13). '0' = zero extra reads, prompt
-  # byte-identical. Cutover: flip to '1' after KR 7-13 dogfood; rollback via
+  # RESEARCH_YL_GROUNDING.md YL12/YL13). CUT OVER 2026-07-05 ('0'→'1', Korea
+  # 7-13 entry): assessed-novice or age<=12-profile students get recast-first
+  # routing on every target + model-and-retry escalation. Rollback via
   # --update-env-vars PEDAGOGY_ENGINE_PROFICIENCY_GATE=0.
-  _PEDAGOGY_ENGINE_PROFICIENCY_GATE: '0'
+  _PEDAGOGY_ENGINE_PROFICIENCY_GATE: '1'
   _REALTIME_SPECULATIVE_RESPONSE: '0'
 
 # Store images in Artifact Registry

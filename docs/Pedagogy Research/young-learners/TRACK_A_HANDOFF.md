@@ -2,7 +2,9 @@
 
 Status: **FIRED 2026-07-04 — report landed** at `RESEARCH_YL_GROUNDING.md` (v1: 73 raw claims →
 60 deduped → 48 confirmed / 12 killed via 3-vote adversarial verification; mixed Sonnet/Opus
-pipeline, 187 agents). Next: Track C engine-delta (internal), then Track B.
+pipeline, 187 agents). **Track C engine-delta DONE 2026-07-05** (`ENGINE_DELTA.md` —
+recommendation: enter 7-13 first via modulation items D1-D8; hold 4-6 as a gated program).
+Next: Track B (KR market/regulatory), prompt priorities refined in ENGINE_DELTA §4.3.
 Owner: Product + Engineering
 
 ## Why this run exists

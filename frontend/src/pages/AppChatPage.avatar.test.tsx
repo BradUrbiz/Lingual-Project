@@ -248,6 +248,7 @@ vi.mock('@/contexts/LanguageContext', () => ({
         'app.learn.path.title': 'Path',
         'app.learn.chat.loading': 'Loading',
         'app.learn.chat.empty': 'Empty',
+        'app.learn.chat.languageMixReconnect': 'Reconnect voice to apply this language mix.',
         'app.learn.sessions.subtitle': 'Session list',
         'chat.placeholder': 'Message',
       })[key] || key,

@@ -27,6 +27,7 @@ from backend.services.pedagogy.policies import (
     normalize_feedback_policy,
     normalize_output_policy,
 )
+from backend.services.pedagogy.proficiency_gate import ProficiencyGate
 from backend.services.pedagogy.routing import feedback_route_for
 
 # Pedagogy guarantees a teacher turns OFF by choosing raw tutor mode
@@ -64,6 +65,7 @@ class PromptPlan:
     render_notes: dict[str, Any] = field(default_factory=dict)  # reserved (S3 surface hints)
     coverage_state: CoverageState | None = None  # S2 cross-session recycling (None in raw mode)
     affect: AffectState | None = None  # S4.1 readiness override (None in raw mode / when off)
+    proficiency_gate: ProficiencyGate | None = None  # YL D1 recast-first floor (None when off)
 
 
 def _clean_string_list(value: Any) -> list[str]:
@@ -99,6 +101,7 @@ def compile_prompt_plan(
     bootstrap: dict[str, Any],
     coverage_state: CoverageState | None = None,
     affect_state: AffectState | None = None,
+    proficiency_gate: ProficiencyGate | None = None,
 ) -> PromptPlan:
     """Compile a resolved assignment ``bootstrap`` into a :class:`PromptPlan`.
 
@@ -146,6 +149,13 @@ def compile_prompt_plan(
         + _typed(_clean_string_list(mapping.get("targetVocabulary")), "vocabulary")
         + _typed(_clean_string_list(mapping.get("focusGrammar")), "grammar_rule")
     )
+    if proficiency_gate is not None and proficiency_gate.gated:
+        # Below the proficiency floor the prompts>recasts direction inverts
+        # (YL12): every kind routes recast-first, grammar included.
+        targets = [
+            Target(surface=t.surface, kind=t.kind, feedback_route="recast_first")
+            for t in targets
+        ]
 
     task_context = {
         "assignment": assignment,
@@ -167,6 +177,7 @@ def compile_prompt_plan(
         render_notes={},
         coverage_state=coverage_state,
         affect=affect_state,
+        proficiency_gate=proficiency_gate,
     )
 
 
@@ -200,6 +211,10 @@ def serialize_plan_preview(plan: PromptPlan) -> dict[str, Any]:
             for t in plan.targets
         ],
     }
+    if plan.proficiency_gate is not None and plan.proficiency_gate.gated:
+        # L8 honesty: the teacher sees that routes were floored to recast-first.
+        preview["correctionPosture"]["proficiencyGated"] = True
+        preview["correctionPosture"]["proficiencyGateSource"] = plan.proficiency_gate.source
     if plan.coverage_state is not None and not plan.coverage_state.is_empty():
         cs = plan.coverage_state
         preview["recycling"] = {

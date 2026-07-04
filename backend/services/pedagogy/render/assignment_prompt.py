@@ -61,6 +61,7 @@ def render_assignment_prompt(plan: PromptPlan, surface: str = "text", correction
         targets=plan.targets,
         correction_light=correction_light,
         affect=plan.affect,
+        proficiency_gate=plan.proficiency_gate,
     )
 
     task_directive = build_task_template_prompt(

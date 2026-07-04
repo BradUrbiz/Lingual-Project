@@ -47,12 +47,17 @@ def repair_directive_lines(
     feedback_mode: str,
     recast_default: bool,
     elicitation_repeat_threshold: int,
+    proficiency_gated: bool = False,
 ) -> list[str]:
     """The TUTOR STANCE correction directive(s), routed by target type.
 
     Takes a primitive ``has_grammar_target`` (not a ``Target`` — ``plan.py``
     imports this module, so importing ``Target`` here would cycle).
 
+    * ``proficiency_gated=True`` (young-learner D1, YL12/YL13) -> a single
+      recast-and-flow line for ALL target kinds: below the proficiency floor
+      the prompts>recasts direction inverts, so no self-repair elicitation and
+      no grammar explanations; escalation models the form instead.
     * ``has_grammar_target=False`` -> a single line *byte-identical* to the
       legacy flat correction line, so no-grammar assignments render unchanged.
     * ``has_grammar_target=True`` -> two lines: grammar slips route prompt-first
@@ -61,6 +66,15 @@ def repair_directive_lines(
     """
     threshold = elicitation_repeat_threshold
     first_repair = "recast briefly" if recast_default else "cue elicitation"
+
+    if proficiency_gated:
+        return [
+            "On any target slip, recast briefly — restate it correctly in passing "
+            "and keep the conversation moving; do not ask the learner to "
+            "self-correct and do not explain grammar. If the same error repeats "
+            f"{threshold}+ times, briefly model the correct form and invite them "
+            "to try it once more."
+        ]
 
     if not has_grammar_target:
         return [

@@ -488,6 +488,19 @@ def _compute_assignment_affect_state(
     )
 
 
+def _compute_student_proficiency_gate(deps, uid):
+    """Young-learner D1 proficiency gate for this student, or ``None``.
+
+    Thin route-side wrapper over the shared single-source helper in
+    ``practice_analytics`` (gated + fail-open), mirroring the coverage/affect
+    wrappers above. Returns a ``ProficiencyGate`` to thread into the prompt, or
+    ``None`` (zero extra reads) when the flag is off or the gate is unavailable.
+    """
+    from backend.services.practice_analytics import compute_student_proficiency_gate
+
+    return compute_student_proficiency_gate(deps.db, uid)
+
+
 def create_chat_blueprint(deps: RouteDeps) -> Blueprint:
     bp = Blueprint('chat_routes', __name__)
 
@@ -595,8 +608,10 @@ def create_chat_blueprint(deps: RouteDeps) -> Blueprint:
                     deps, bootstrap, uid, assignment_id,
                     current_session_id=practice_session_id,
                 )
+                proficiency_gate = _compute_student_proficiency_gate(deps, uid)
                 system_instructions = resolve_assignment_system_prompt(
-                    bootstrap, surface="voice", coverage_state=coverage_state, affect_state=affect_state
+                    bootstrap, surface="voice", coverage_state=coverage_state,
+                    affect_state=affect_state, proficiency_gate=proficiency_gate,
                 )
                 learning_locale = (
                     (class_record or {}).get('learning_locale')
@@ -987,8 +1002,10 @@ def create_chat_blueprint(deps: RouteDeps) -> Blueprint:
                     deps, bootstrap, uid, assignment_id,
                     current_session_id=current_session_id,
                 )
+                proficiency_gate = _compute_student_proficiency_gate(deps, uid)
                 system_prompt = resolve_assignment_system_prompt(
-                    bootstrap, surface="text", coverage_state=coverage_state, affect_state=affect_state
+                    bootstrap, surface="text", coverage_state=coverage_state,
+                    affect_state=affect_state, proficiency_gate=proficiency_gate,
                 )
                 coach_note_allowed = True
             else:

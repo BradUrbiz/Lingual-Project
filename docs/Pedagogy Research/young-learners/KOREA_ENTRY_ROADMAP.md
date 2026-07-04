@@ -1,0 +1,57 @@
+# Korea 7-13 Entry — Build Roadmap
+
+Status: v1 — 2026-07-05. Strategy decided by the human; build items from `ENGINE_DELTA.md` §2.
+Owner: Product + Engineering
+
+## Strategy record (2026-07-05)
+
+- **Korea entry is the priority.** US schools are on summer break, so US school-integration
+  work is deprioritized for the season.
+- **Entry wedge: ages 7-13, elementary conversation-academy segment** (per ENGINE_DELTA §4 —
+  modulation work on the live engine, evidence directly on-population).
+- **Track B (KR market/regulatory research) DEFERRED by decision:** legal/regulatory risk is
+  addressed after the product is built; a good product with a good compliance policy carries
+  the legal posture. Product first.
+- **4-6 (kindergarten) stays a separately-gated program** — not riding along implicitly.
+
+## Build items (D1-D8, from ENGINE_DELTA §2)
+
+| # | Item | Status |
+|---|---|---|
+| D1 | Proficiency-gated feedback direction (recast-first below the floor; YL12) | **BUILT behind `PEDAGOGY_ENGINE_PROFICIENCY_GATE` (default '0'), 2026-07-05.** Pure `pedagogy/proficiency_gate.py` + reader `practice_analytics.compute_student_proficiency_gate` + route/stance threading; byte-identical off; 1725 backend tests OK. Cutover after KR dogfood. |
+| D2 | Task-complexity cap + 8-10 turbulence scaffold fallback | [ ] |
+| D3 | Scripted-read / repeat-after task family (ASR reliability lever) | [ ] |
+| D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | [ ] |
+| D5 | Erasure-aware feedback honesty (whisper LM-erasure; debrief/analytics caveats + measure our erasure rate) | [ ] |
+| D6 | Session shape as a band parameter (length/pacing; task repetition lever) | [ ] |
+| D7 | Engagement-mechanics audit (completion framing yes; streaks/guilt/time-pressure no) | [ ] |
+| D8 | Teacher-scaffolding posture (assignment/recycling over free-practice for this market) | already the product's shape; keep |
+
+## Pilot prerequisites (before ANY minor-focused pilot)
+
+- [ ] Revert the voice-consent pilot override (`compliance.py:119` returns True unconditionally;
+      prior gate preserved in the comment). Guardian consent must actually gate voice.
+- [ ] VoiceConsentPage Korean strings (22, incl. 10 legal-sensitive) — held for counsel; the
+      Track B deferral defers the *research*, not this product gate.
+
+## D1 design decisions (recorded)
+
+- **Gate keys on proficiency, age as conservative proxy** (engine §7: proficiency primary):
+  assessment level string > assessment stage (band-scale-aware, novice = stage ≤2 of 10 /
+  ≤1 of 5) > profile age ≤12 absent assessment > ungated. Adults without assessment stay
+  ungated; school students without assessment or profile age render unchanged (conservative).
+- **Bounded nudge, not silencing:** correction still happens; only its FORM changes (recast +
+  model-and-retry escalation instead of metalinguistic self-repair prompting). Overrides
+  `recast_default=False` teacher setting deliberately — YL12's evidence is about the form.
+- **L8 honesty:** when gated, the teacher plan-preview shows `proficiencyGated: true` + source.
+- **When gated it applies to ALL assessed-novice learners, not only children** — consistent
+  with F5's own direction (prompts favor *higher* proficiency). Noted for cutover comms.
+- Deferred from D1 v1 (each a follow-up seam): threading the gate into S3.2 coach-chip prompts
+  and S3.3 promote-back thresholds; snapshotting the gate into `analysis_state`; an
+  input-regime (semi-immersion vs academy) dimension — segment data does not exist yet.
+
+## Next after D1 cutover
+
+Order by leverage per ENGINE_DELTA: D4+D3 (ASR posture + scripted family — the child-voice
+reliability pair), then D6 (session shape), D2 (task caps), D5 (erasure measurement feeds the
+4-6 feasibility decision), D7 (product audit). Add a LIMITATIONS entry at each cutover.

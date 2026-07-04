@@ -2559,6 +2559,35 @@ def compute_assignment_affect_state(
         return None
 
 
+def compute_student_proficiency_gate(db: Any, uid: Any):
+    """Young-learner D1 proficiency gate for one student, or ``None``.
+
+    Mirror of the S2/S4.1 readers: the ``proficiency_gate_enabled()`` gate is
+    OUTSIDE the try (flag-off => ZERO reads => ``None``), and the whole
+    read+compute is fail-open (any failure degrades to ``None`` so the prompt
+    renders ungated and the live route never breaks). Reads only the user's
+    profile context (assessment results + age) — no session reads.
+    """
+    from backend.services.pedagogy.integration import proficiency_gate_enabled
+
+    if not proficiency_gate_enabled():
+        return None
+
+    try:
+        if not uid:
+            return None
+
+        from backend.services.pedagogy.proficiency_gate import compute_proficiency_gate
+
+        profile_context = db.get_user_profile_context(uid) or {}
+        return compute_proficiency_gate(profile_context)
+    except Exception:
+        logger.exception(
+            'proficiency gate computation failed; degrading to ungated (uid=%s)', uid
+        )
+        return None
+
+
 def _rubric_thresholds(curriculum: dict[str, Any]) -> dict[str, float]:
     thresholds: dict[str, float] = {}
     for objective in curriculum.get('objectives', []) if isinstance(curriculum, dict) else []:

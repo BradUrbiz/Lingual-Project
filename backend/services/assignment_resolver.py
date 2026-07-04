@@ -1314,6 +1314,7 @@ def _build_tutor_stance(
     targets: list[Any] | None = None,
     correction_light: bool = False,
     affect: Any = None,
+    proficiency_gate: Any = None,
 ) -> str:
     normalized_feedback = normalize_feedback_policy(feedback_policy)
     normalized_scaffold = normalize_scaffold_policy(scaffold_policy)
@@ -1366,6 +1367,7 @@ def _build_tutor_stance(
                 feedback_mode=mode,
                 recast_default=recast_default,
                 elicitation_repeat_threshold=threshold,
+                proficiency_gated=bool(getattr(proficiency_gate, "gated", False)),
             )
         )
 

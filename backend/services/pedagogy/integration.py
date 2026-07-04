@@ -20,6 +20,7 @@ from backend.services.pedagogy.render.assignment_prompt import render_assignment
 if TYPE_CHECKING:  # avoid widening the runtime import surface of this seam
     from backend.services.pedagogy.coverage import CoverageState
     from backend.services.pedagogy.affect import AffectState
+    from backend.services.pedagogy.proficiency_gate import ProficiencyGate
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -105,6 +106,15 @@ def chip_fast_gate_enabled() -> bool:
     return os.environ.get("PEDAGOGY_ENGINE_CHIP_FAST_GATE", "").strip().lower() in _TRUTHY
 
 
+def proficiency_gate_enabled() -> bool:
+    """Young-learner D1 — proficiency-gated feedback direction (default off).
+
+    Reads PEDAGOGY_ENGINE_PROFICIENCY_GATE. The route uses this to decide
+    whether to do the one extra profile read + gate compute; flag off ⇒ zero
+    extra reads, prompt byte-identical."""
+    return os.environ.get("PEDAGOGY_ENGINE_PROFICIENCY_GATE", "").strip().lower() in _TRUTHY
+
+
 def teacher_preview_enabled() -> bool:
     """L8 Teacher Preview — read-only teacher view of the compiled prompt plan.
     Default off; read-only/additive (no live-path effect)."""
@@ -140,6 +150,7 @@ def resolve_assignment_system_prompt(
     surface: str,
     coverage_state: "CoverageState | None" = None,
     affect_state: "AffectState | None" = None,
+    proficiency_gate: "ProficiencyGate | None" = None,
 ) -> str:
     """Render the assignment system prompt for ``surface`` ("voice"/"text").
 
@@ -156,10 +167,19 @@ def resolve_assignment_system_prompt(
 
     ``affect_state`` (S4.1) threads affect-aware stance lines into the render. It is
     ``None`` unless the affect flag is on, and None renders byte-identically to today.
+
+    ``proficiency_gate`` (young-learner D1) floors every feedback route to
+    recast-first below the proficiency floor. It is ``None`` unless the gate flag
+    is on, and None renders byte-identically to today.
     """
     correction_light = promote_back_enabled() and coach_chips_enabled()
     return render_assignment_prompt(
-        compile_prompt_plan(bootstrap, coverage_state=coverage_state, affect_state=affect_state),
+        compile_prompt_plan(
+            bootstrap,
+            coverage_state=coverage_state,
+            affect_state=affect_state,
+            proficiency_gate=proficiency_gate,
+        ),
         surface,
         correction_light=correction_light,
     )

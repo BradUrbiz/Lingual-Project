@@ -14,6 +14,12 @@ import type {
 interface AssignmentListResponse {
   success: boolean;
   assignments: StudentAssignmentSummary[];
+  scriptedTasksEnabled?: boolean;
+}
+
+export interface TeacherAssignmentsWithMeta {
+  assignments: StudentAssignmentSummary[];
+  scriptedTasksEnabled: boolean;
 }
 
 interface AssignmentCreateResponse {
@@ -59,9 +65,17 @@ interface AssignmentDraftGenerateResponse {
   error?: string;
 }
 
-export const getTeacherAssignments = async (classId: string): Promise<StudentAssignmentSummary[]> => {
+export const getTeacherAssignmentsWithMeta = async (classId: string): Promise<TeacherAssignmentsWithMeta> => {
   const response = await api.get<AssignmentListResponse>(`/teacher/classes/${classId}/assignments`);
-  return response.data.assignments;
+  return {
+    assignments: response.data.assignments,
+    scriptedTasksEnabled: response.data.scriptedTasksEnabled ?? false,
+  };
+};
+
+export const getTeacherAssignments = async (classId: string): Promise<StudentAssignmentSummary[]> => {
+  const { assignments } = await getTeacherAssignmentsWithMeta(classId);
+  return assignments;
 };
 
 export const createAssignment = async (

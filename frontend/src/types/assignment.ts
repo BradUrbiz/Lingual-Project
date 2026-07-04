@@ -34,7 +34,8 @@ export type AssignmentTaskType =
   | 'information_gap'
   | 'opinion_gap'
   | 'decision_making'
-  | 'custom_prompt';
+  | 'custom_prompt'
+  | 'scripted_practice';
 export type TargetLanguageIntensity =
   | 'english_first'
   | 'english_led'

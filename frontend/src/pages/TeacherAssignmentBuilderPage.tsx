@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AssignmentPlanPreview } from '@/components/assignments/AssignmentPlanPreview';
-import { createAssignment, generateAssignmentDraft, getTeacherAssignments } from '@/api/assignments';
+import { createAssignment, generateAssignmentDraft, getTeacherAssignmentsWithMeta } from '@/api/assignments';
 import { getCanvasContentForClass } from '@/api/canvas';
 import { createCanvasPractice, generateCanvasPractice } from '@/api/canvasPractice';
 import type { CanvasItemContext, CanvasPracticeSuggestions } from '@/api/canvasPractice';
@@ -28,6 +28,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 type CanvasPracticePhase = 'idle' | 'generating' | 'reviewing' | 'saving' | 'error';
 type BuilderMode = 'quick' | 'advanced';
 type AdvancedEntryMode = 'canvas' | 'source' | 'manual' | 'custom_prompt';
+type PracticeFormat = 'conversation' | 'scripted';
 
 function formatStatusVariant(status: string): 'success' | 'secondary' | 'outline' {
   if (status === 'published') return 'success';
@@ -41,9 +42,11 @@ interface TeacherAssignmentBuilderState {
   successMessage: string | null;
   teacherClasses: TeacherClassSummary[];
   assignments: StudentAssignmentSummary[];
+  scriptedTasksEnabled: boolean;
   canvasContent: CanvasCourseContentItem[];
   builderMode: BuilderMode;
   advancedEntryMode: AdvancedEntryMode;
+  practiceFormat: PracticeFormat;
   sourcePacketText: string;
   draftInstructions: string;
   canvasPhase: CanvasPracticePhase;
@@ -76,9 +79,11 @@ const initialTeacherAssignmentBuilderState: TeacherAssignmentBuilderState = {
   successMessage: null,
   teacherClasses: [],
   assignments: [],
+  scriptedTasksEnabled: false,
   canvasContent: [],
   builderMode: 'quick',
   advancedEntryMode: 'canvas',
+  practiceFormat: 'conversation',
   sourcePacketText: '',
   draftInstructions: '',
   canvasPhase: 'idle',
@@ -106,6 +111,7 @@ function getResetCanvasPracticePatch(): Partial<TeacherAssignmentBuilderState> {
     canvasError: null,
     selectedCanvasItemId: '',
     canvasItemContext: null,
+    practiceFormat: 'conversation',
     sourcePacketText: '',
     draftInstructions: '',
     canvasTitle: '',
@@ -169,9 +175,11 @@ function useTeacherAssignmentBuilderController() {
     successMessage,
     teacherClasses,
     assignments,
+    scriptedTasksEnabled,
     canvasContent,
     builderMode,
     advancedEntryMode,
+    practiceFormat,
     sourcePacketText,
     draftInstructions,
     canvasPhase,
@@ -199,6 +207,7 @@ function useTeacherAssignmentBuilderController() {
   const setSuccessMessage = (value: string | null) => patchBuilderState({ successMessage: value });
   const setBuilderMode = (value: BuilderMode) => patchBuilderState({ builderMode: value });
   const setAdvancedEntryMode = (value: AdvancedEntryMode) => patchBuilderState({ advancedEntryMode: value });
+  const setPracticeFormat = (value: PracticeFormat) => patchBuilderState({ practiceFormat: value });
   const setSourcePacketText = (value: string) => patchBuilderState({ sourcePacketText: value });
   const setDraftInstructions = (value: string) => patchBuilderState({ draftInstructions: value });
   const setCanvasPhase = (value: CanvasPracticePhase) => patchBuilderState({ canvasPhase: value });
@@ -222,12 +231,19 @@ function useTeacherAssignmentBuilderController() {
   const usesCanvasWorkflow = builderMode === 'quick' || advancedEntryMode === 'canvas';
 
   const loadClassData = useCallback(async (nextClassId: string) => {
-    const [classes, classAssignments] = await Promise.all([
+    const [classes, assignmentsWithMeta] = await Promise.all([
       getTeacherClasses(),
-      getTeacherAssignments(nextClassId),
+      getTeacherAssignmentsWithMeta(nextClassId),
     ]);
 
-    dispatch({ type: 'patch', payload: { teacherClasses: classes, assignments: classAssignments } });
+    dispatch({
+      type: 'patch',
+      payload: {
+        teacherClasses: classes,
+        assignments: assignmentsWithMeta.assignments,
+        scriptedTasksEnabled: assignmentsWithMeta.scriptedTasksEnabled,
+      },
+    });
 
     // Load Canvas content (best-effort - not all classes have Canvas).
     try {
@@ -367,6 +383,7 @@ function useTeacherAssignmentBuilderController() {
     setCanvasTeacherNotes('');
     setCanvasTargetLanguageIntensity('balanced');
     setCanvasStatus('draft');
+    setPracticeFormat('conversation');
     setCanvasPhase('reviewing');
   };
 
@@ -445,11 +462,13 @@ function useTeacherAssignmentBuilderController() {
         }
 
         const isCustomPrompt = advancedEntryMode === 'custom_prompt';
+        const isScripted = !isCustomPrompt && practiceFormat === 'scripted';
         await createAssignment(classId, {
           title: canvasTitle.trim(),
           description: canvasDescription.trim(),
           status: canvasStatus,
           ...(isCustomPrompt ? { taskType: 'custom_prompt' as const } : {}),
+          ...(isScripted ? { taskType: 'scripted_practice' as const } : {}),
           successCriteria: isCustomPrompt ? [] : canvasSuccessCriteria,
           instructions: draftInstructions.trim(),
           generatedScenario: isCustomPrompt ? '' : canvasScenario.trim(),
@@ -507,9 +526,11 @@ function useTeacherAssignmentBuilderController() {
     successMessage,
     teacherClasses,
     assignments,
+    scriptedTasksEnabled,
     canvasContent,
     builderMode,
     advancedEntryMode,
+    practiceFormat,
     sourcePacketText,
     draftInstructions,
     canvasPhase,
@@ -547,6 +568,7 @@ function useTeacherAssignmentBuilderController() {
     setCustomStudentInstructions,
     setCanvasTargetLanguageIntensity,
     setCanvasStatus,
+    setPracticeFormat,
     handleCanvasGenerate,
     handleSourceDraftGenerate,
     handleSelectAdvancedEntryMode,
@@ -568,9 +590,11 @@ function TeacherAssignmentBuilderView({ controller }: { controller: TeacherAssig
     error,
     successMessage,
     assignments,
+    scriptedTasksEnabled,
     canvasContent,
     builderMode,
     advancedEntryMode,
+    practiceFormat,
     sourcePacketText,
     draftInstructions,
     canvasPhase,
@@ -608,6 +632,7 @@ function TeacherAssignmentBuilderView({ controller }: { controller: TeacherAssig
     setCustomStudentInstructions,
     setCanvasTargetLanguageIntensity,
     setCanvasStatus,
+    setPracticeFormat,
     handleCanvasGenerate,
     handleSourceDraftGenerate,
     handleSelectAdvancedEntryMode,
@@ -982,6 +1007,64 @@ function TeacherAssignmentBuilderView({ controller }: { controller: TeacherAssig
                       onChange={(event) => setDraftInstructions(event.target.value)}
                       placeholder={t('teacher.builder.form.instructionsPlaceholder')}
                     />
+                  )}
+
+                  {!usesCanvasWorkflow && advancedEntryMode !== 'custom_prompt' && scriptedTasksEnabled && (
+                    <div className="space-y-3 rounded-2xl border-2 border-border bg-secondary/40 p-4">
+                      <p id="practice-format-label" className="text-base font-semibold text-foreground">
+                        {t('teacher.builder.format.title') || 'Practice format'}
+                      </p>
+                      <div
+                        className="grid gap-3 sm:grid-cols-2"
+                        role="radiogroup"
+                        aria-labelledby="practice-format-label"
+                      >
+                        {(
+                          [
+                            {
+                              value: 'conversation' as const,
+                              label: t('teacher.builder.format.conversationLabel') || 'Conversation practice (default)',
+                              description:
+                                t('teacher.builder.format.conversationDesc') ||
+                                'Open-ended back-and-forth speaking practice.',
+                            },
+                            {
+                              value: 'scripted' as const,
+                              label: t('teacher.builder.format.scriptedLabel') || 'Scripted repeat-after practice',
+                              description:
+                                t('teacher.builder.format.scriptedDesc') ||
+                                "The target expressions become the script: the tutor models each line, the learner repeats it, then varies it briefly.",
+                            },
+                          ] as Array<{ value: PracticeFormat; label: string; description: string }>
+                        ).map((option) => {
+                          const selected = practiceFormat === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="radio"
+                              aria-label={option.label}
+                              aria-checked={selected}
+                              className={`rounded-xl border-2 p-3 text-left transition-colors ${
+                                selected
+                                  ? 'border-primary bg-primary/10'
+                                  : 'border-border bg-card hover:border-primary/50'
+                              }`}
+                              onClick={() => setPracticeFormat(option.value)}
+                            >
+                              <p className="text-sm font-semibold text-foreground">{option.label}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">{option.description}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {practiceFormat === 'scripted' && canvasTargetExpressions.length === 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          {t('teacher.builder.format.emptyExpressionsHint') ||
+                            'Add at least one target expression below — it becomes the script the tutor models.'}
+                        </p>
+                      )}
+                    </div>
                   )}
 
                   {advancedEntryMode !== 'custom_prompt' && (

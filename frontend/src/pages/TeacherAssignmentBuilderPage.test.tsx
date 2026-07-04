@@ -5,7 +5,7 @@ import type { CanvasCourseContentItem } from '@/types/canvas';
 
 const navigateMock = vi.fn();
 const getTeacherClassesMock = vi.fn();
-const getTeacherAssignmentsMock = vi.fn();
+const getTeacherAssignmentsWithMetaMock = vi.fn();
 const createAssignmentMock = vi.fn();
 const generateAssignmentDraftMock = vi.fn();
 const getCanvasContentForClassMock = vi.fn();
@@ -26,7 +26,7 @@ vi.mock('@/api/teacher', () => ({
 }));
 
 vi.mock('@/api/assignments', () => ({
-  getTeacherAssignments: (...args: unknown[]) => getTeacherAssignmentsMock(...args),
+  getTeacherAssignmentsWithMeta: (...args: unknown[]) => getTeacherAssignmentsWithMetaMock(...args),
   createAssignment: (...args: unknown[]) => createAssignmentMock(...args),
   generateAssignmentDraft: (...args: unknown[]) => generateAssignmentDraftMock(...args),
 }));
@@ -96,11 +96,12 @@ const CANVAS_ITEMS: CanvasCourseContentItem[] = [
 
 describe('TeacherAssignmentBuilderPage', () => {
   let assignments: StudentAssignmentSummary[] = [];
+  let scriptedTasksEnabled = false;
 
   beforeEach(() => {
     navigateMock.mockReset();
     getTeacherClassesMock.mockReset();
-    getTeacherAssignmentsMock.mockReset();
+    getTeacherAssignmentsWithMetaMock.mockReset();
     createAssignmentMock.mockReset();
     generateAssignmentDraftMock.mockReset();
     getCanvasContentForClassMock.mockReset();
@@ -108,9 +109,10 @@ describe('TeacherAssignmentBuilderPage', () => {
     createCanvasPracticeMock.mockReset();
 
     assignments = [];
+    scriptedTasksEnabled = false;
 
     getTeacherClassesMock.mockResolvedValue([TEACHER_CLASS]);
-    getTeacherAssignmentsMock.mockImplementation(async () => assignments);
+    getTeacherAssignmentsWithMetaMock.mockImplementation(async () => ({ assignments, scriptedTasksEnabled }));
     getCanvasContentForClassMock.mockResolvedValue([]);
   });
 
@@ -437,5 +439,317 @@ describe('TeacherAssignmentBuilderPage', () => {
     expect(generateCanvasPracticeMock).not.toHaveBeenCalled();
     expect(generateAssignmentDraftMock).not.toHaveBeenCalled();
     expect(createCanvasPracticeMock).not.toHaveBeenCalled();
+  });
+
+  it('practice format radio is hidden in manual mode when scriptedTasksEnabled is false', async () => {
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+
+    expect(screen.queryByText('teacher.builder.format.title')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'teacher.builder.format.scriptedLabel' })).not.toBeInTheDocument();
+  });
+
+  it('practice format radio is visible in manual mode when scriptedTasksEnabled is true, defaulting to conversation', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+
+    expect(screen.getByText('teacher.builder.format.title')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'teacher.builder.format.conversationLabel' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+
+  it('practice format radio is also visible in the pasted-source entry mode when scriptedTasksEnabled is true', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.sourceLabel' }));
+
+    // Source mode still needs a generated draft before the reviewing form (and
+    // the practice-format radio inside it) renders.
+    generateAssignmentDraftMock.mockResolvedValue({
+      success: true,
+      suggestions: {
+        scenario: 'Practice ordering a coffee.',
+        targetExpressions: ['Un café, s\'il vous plaît'],
+        targetVocabulary: [],
+        focusGrammar: [],
+        successCriteria: [],
+        suggestedTitle: 'Coffee order',
+        suggestedDescription: 'Order a coffee politely.',
+        teacherNotes: '',
+      },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.source.label'), {
+      target: { value: 'Coffee shop vocabulary packet.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.source.generate' }));
+
+    expect(await screen.findByText('teacher.builder.format.title')).toBeInTheDocument();
+  });
+
+  it('practice format radio is not rendered for the Canvas-derived flow, even when scriptedTasksEnabled is true', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+    generateCanvasPracticeMock.mockResolvedValue({
+      success: true,
+      canvasItem: {
+        id: 'canvas-content-2',
+        title: 'Ordering dinner: speaking practice',
+        type: 'Assignment',
+        moduleName: 'Unit 1: Restaurants',
+        canvasItemId: 'item-2',
+      },
+      suggestions: {
+        scenario: 'You are at a Parisian bistro ordering dinner with a friend.',
+        targetExpressions: ["Je voudrais…"],
+        targetVocabulary: [],
+        focusGrammar: [],
+        successCriteria: [],
+        suggestedTitle: 'Dinner at the bistro',
+        suggestedDescription: 'Order dinner.',
+        teacherNotes: '',
+      },
+    });
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    const picker = await screen.findByLabelText('teacher.builder.canvas.pickerLabel');
+    fireEvent.change(picker, { target: { value: 'canvas-content-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.canvas.generate' }));
+
+    await screen.findByDisplayValue('Dinner at the bistro');
+    expect(screen.queryByText('teacher.builder.format.title')).not.toBeInTheDocument();
+  });
+
+  it('selecting the scripted format sends taskType scripted_practice in the create payload', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+    createAssignmentMock.mockResolvedValue({
+      id: 'assignment-5',
+      orgId: 'org-1',
+      classId: 'class-1',
+      title: 'Scripted greetings',
+      description: '',
+      status: 'draft',
+      taskType: 'scripted_practice',
+      successCriteria: [],
+      modalityOverride: { mode: 'hybrid', voiceMinutesCap: null, textFallbackEnabled: true },
+      createdByUid: 'teacher-1',
+    });
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.assignmentTitle'), {
+      target: { value: 'Scripted greetings' },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.instructions'), {
+      target: { value: 'Practice greetings out loud.' },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.scenario'), {
+      target: { value: 'You are greeting a new classmate.' },
+    });
+
+    const expressionInput = screen.getByLabelText('New teacher.builder.form.targetExpressions');
+    fireEvent.change(expressionInput, { target: { value: 'Bonjour, comment ça va ?' } });
+    fireEvent.keyDown(expressionInput, { key: 'Enter' });
+
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.status.saveDraft' }));
+
+    await waitFor(() => {
+      expect(createAssignmentMock).toHaveBeenCalledTimes(1);
+    });
+
+    expect(createAssignmentMock).toHaveBeenCalledWith(
+      'class-1',
+      expect.objectContaining({
+        taskType: 'scripted_practice',
+        targetExpressions: ['Bonjour, comment ça va ?'],
+      }),
+    );
+  });
+
+  it('leaving the conversation format selected (default) omits taskType from the create payload', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+    createAssignmentMock.mockResolvedValue({
+      id: 'assignment-6',
+      orgId: 'org-1',
+      classId: 'class-1',
+      title: 'Regular chat practice',
+      description: '',
+      status: 'draft',
+      taskType: 'decision_making',
+      successCriteria: [],
+      modalityOverride: { mode: 'hybrid', voiceMinutesCap: null, textFallbackEnabled: true },
+      createdByUid: 'teacher-1',
+    });
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.assignmentTitle'), {
+      target: { value: 'Regular chat practice' },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.instructions'), {
+      target: { value: 'Discuss the weekend plans.' },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.scenario'), {
+      target: { value: 'Two classmates plan a weekend trip.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.status.saveDraft' }));
+
+    await waitFor(() => {
+      expect(createAssignmentMock).toHaveBeenCalledTimes(1);
+    });
+
+    expect(createAssignmentMock.mock.calls[0][1]).not.toHaveProperty('taskType');
+  });
+
+  it('switching to custom-prompt mode hides the practice format radio and resets the selection back to conversation', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' }));
+    expect(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.customPromptLabel' }));
+    expect(screen.queryByText('teacher.builder.format.title')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+    expect(screen.getByRole('radio', { name: 'teacher.builder.format.conversationLabel' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+
+  it('custom-prompt payload still sends taskType custom_prompt even if scripted was selected first', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+    createAssignmentMock.mockResolvedValue({
+      id: 'assignment-7',
+      orgId: 'org-1',
+      classId: 'class-1',
+      title: 'Custom prompt task',
+      description: '',
+      status: 'draft',
+      taskType: 'custom_prompt',
+      successCriteria: [],
+      modalityOverride: { mode: 'hybrid', voiceMinutesCap: null, textFallbackEnabled: true },
+      createdByUid: 'teacher-1',
+    });
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.customPromptLabel' }));
+
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.assignmentTitle'), {
+      target: { value: 'Custom prompt task' },
+    });
+    fireEvent.change(screen.getByLabelText('teacher.builder.form.systemPrompt'), {
+      target: { value: 'You are a strict grammar tutor.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.status.saveDraft' }));
+
+    await waitFor(() => {
+      expect(createAssignmentMock).toHaveBeenCalledTimes(1);
+    });
+
+    expect(createAssignmentMock).toHaveBeenCalledWith(
+      'class-1',
+      expect.objectContaining({ taskType: 'custom_prompt' }),
+    );
+  });
+
+  it('shows an inline hint when scripted format is selected with no target expressions, and hides it once one is added', async () => {
+    scriptedTasksEnabled = true;
+    getCanvasContentForClassMock.mockResolvedValue(CANVAS_ITEMS);
+
+    render(<TeacherAssignmentBuilderPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('French 2 - Period 3')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'teacher.builder.mode.advanced' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.advanced.manualLabel' }));
+
+    expect(screen.queryByText('teacher.builder.format.emptyExpressionsHint')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'teacher.builder.format.scriptedLabel' }));
+    expect(screen.getByText('teacher.builder.format.emptyExpressionsHint')).toBeInTheDocument();
+
+    const expressionInput = screen.getByLabelText('New teacher.builder.form.targetExpressions');
+    fireEvent.change(expressionInput, { target: { value: 'Bonjour' } });
+    fireEvent.keyDown(expressionInput, { key: 'Enter' });
+
+    expect(screen.queryByText('teacher.builder.format.emptyExpressionsHint')).not.toBeInTheDocument();
   });
 });

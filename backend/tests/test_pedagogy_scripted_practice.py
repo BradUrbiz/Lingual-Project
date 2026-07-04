@@ -318,6 +318,10 @@ class ModelAndMigrationTestCase(unittest.TestCase):
 
         self.assertEqual(migration.revision, "0004_scripted_practice_task_type")
         self.assertEqual(migration.down_revision, "0003_learning_events_payload_gin")
+        # BARE name: env.py's target_metadata naming convention wraps op names,
+        # so 'task_type' becomes ck_assignments_task_type at execution time —
+        # a pre-prefixed name double-wraps and fails (proven on prod 2026-07-05).
+        self.assertEqual(migration._CONSTRAINT_NAME, "task_type")
         self.assertIn("scripted_practice", migration._NEW_CHECK)
         self.assertNotIn("scripted_practice", migration._OLD_CHECK)
 

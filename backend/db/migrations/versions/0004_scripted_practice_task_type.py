@@ -11,9 +11,12 @@ baseline alone.
 The live constraint name is ``ck_assignments_task_type`` — the 0001 baseline
 bootstrapped from Base.metadata under NAMING_CONVENTION
 (backend/db/base.py: 'ck_%(table_name)s_%(constraint_name)s'), which prefixes
-the model's bare CheckConstraint(name='task_type'). op.create_check_constraint
-does not apply that convention (it is an imperative op against a bare table),
-so this migration must spell out the prefixed name explicitly to match.
+the model's bare CheckConstraint(name='task_type'). This env's ops apply the
+SAME convention (env.py configures target_metadata, so op.drop_constraint /
+op.create_check_constraint wrap the given name) — pass the BARE name
+'task_type' and let the convention produce ck_assignments_task_type. Passing
+the prefixed name double-wraps it (proven against prod 2026-07-05:
+'ck_assignments_ck_assignments_task_type does not exist').
 
 Revision ID: 0004_scripted_practice_task_type
 Revises: 0003_learning_events_payload_gin
@@ -28,7 +31,8 @@ down_revision = '0003_learning_events_payload_gin'
 branch_labels = None
 depends_on = None
 
-_CONSTRAINT_NAME = 'ck_assignments_task_type'
+# Bare name — the env's naming convention prefixes it to ck_assignments_task_type.
+_CONSTRAINT_NAME = 'task_type'
 _OLD_CHECK = (
     "task_type in ('information_gap', 'opinion_gap', 'decision_making', "
     "'custom_prompt')"

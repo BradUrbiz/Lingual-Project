@@ -344,16 +344,20 @@ substitutions:
   # --update-env-vars PEDAGOGY_ENGINE_PROFICIENCY_GATE=0.
   _PEDAGOGY_ENGINE_PROFICIENCY_GATE: '1'
   # Young-learner D3 scripted_practice task family (docs/superpowers/specs/2026-07-05-
-  # pedagogy-yl-asr-posture-scripted-family-design.md). Default '0' (REPLACE-safe: no
-  # live flag existed). Gates route acceptance of the 'scripted_practice' taskType +
-  # the builder's scriptedTasksEnabled visibility field; rendering is data-driven by
-  # the persisted enum. Rollback: --update-env-vars PEDAGOGY_ENGINE_SCRIPTED_TASKS=0.
-  _PEDAGOGY_ENGINE_SCRIPTED_TASKS: '0'
-  # Young-learner D4 child ASR posture (same spec as above). Default '0' (REPLACE-safe:
-  # no live flag existed). Gates the voice-only invariant-4 + YL34 stance lines, the
-  # promote-back coach-track threshold delta, and the chip-prompt caution line.
-  # Rollback: --update-env-vars PEDAGOGY_ENGINE_ASR_POSTURE=0.
-  _PEDAGOGY_ENGINE_ASR_POSTURE: '0'
+  # pedagogy-yl-asr-posture-scripted-family-design.md). Gates route acceptance of the
+  # 'scripted_practice' taskType, the builder's scriptedTasksEnabled visibility field,
+  # AND the template/output-policy passthrough at the render seam (flag off = a
+  # persisted scripted row degrades to the default template — real rollback lever).
+  # Requires Alembic 0004 (5-value CHECK; applied to prod 2026-07-05). CUT OVER:
+  # flipped live on rev 00102 (2026-07-05); default bumped 0->1 for durability.
+  # Rollback: --update-env-vars PEDAGOGY_ENGINE_SCRIPTED_TASKS=0.
+  _PEDAGOGY_ENGINE_SCRIPTED_TASKS: '1'
+  # Young-learner D4 child ASR posture (same spec as above). Gates the voice-only
+  # invariant-4 + YL34 stance lines, the promote-back coach-track threshold delta,
+  # and the chip-prompt caution line (gated learners only; text prompts untouched).
+  # CUT OVER: flipped live on rev 00102 (2026-07-05); default bumped 0->1 for
+  # durability. Rollback: --update-env-vars PEDAGOGY_ENGINE_ASR_POSTURE=0.
+  _PEDAGOGY_ENGINE_ASR_POSTURE: '1'
   _REALTIME_SPECULATIVE_RESPONSE: '0'
 
 # Store images in Artifact Registry

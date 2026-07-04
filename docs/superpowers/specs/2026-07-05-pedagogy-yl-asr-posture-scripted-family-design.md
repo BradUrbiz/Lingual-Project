@@ -1,6 +1,6 @@
 # Young-Learner D4+D3 — Child ASR Posture + Scripted-Practice Task Family
 
-Status: APPROVED 2026-07-05 (design + approach chosen by the human; plan step waived — implement from this spec)
+Status: LIVE — CUT OVER 2026-07-05 (`PEDAGOGY_ENGINE_SCRIPTED_TASKS=1` + `PEDAGOGY_ENGINE_ASR_POSTURE=1`, rev `lingual-app-00102-vbl`, cloudbuild defaults `'1'`, Alembic 0004 on prod)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL27 / YL28 / YL30 / YL31 / YL34 (D4); YL30 (D3)
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D3, D4
 Roadmap: `docs/Pedagogy Research/young-learners/KOREA_ENTRY_ROADMAP.md` (D4+D3 = the child-voice reliability pair)
@@ -263,7 +263,28 @@ template if D3 is reverted (documented above).
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped same-day (2026-07-05). Built by two parallel Sonnet worktree agents
+(backend 1771-test green incl. 40 new; frontend 461-test green incl. 9 new),
+codex (gpt-5.5 high) third-person review, deployed inert rev 00101 →
+flipped rev 00102, prod-verified end-to-end: builder radio rendered live
+(`scriptedTasksEnabled: true`), scripted assignment created on the Korean bed
+("따라 말하기 검증 (D3 runtime)", `eSE3NAktK0xI6kuTUaM9`, published — PG
+5-value CHECK passed, list read PG-authoritative), plan-preview returned
+`taskType: scripted_practice` with the target expression as script.
+
+Two defects found after "green tests", both worth remembering:
+1. Codex caught the renderer passing a persisted scripted row's type with the
+   flag OFF (broke byte-identical-off + the spec's rollback promise) — the
+   impl agent had followed the spec's self-contradictory v1 sentence. Fixed by
+   threading the flag from the seam; +3 tests.
+2. Migration 0004 failed on prod first run: this alembic env applies
+   NAMING_CONVENTION to op names, so the pre-prefixed constraint name
+   double-wrapped (`ck_assignments_ck_assignments_task_type`). Unit tests
+   could not catch it (no PG harness); prod transaction rolled back cleanly.
+   Fixed to the bare name; re-applied; verified via `pg_get_constraintdef`.
+
+D4's gated behavior remains unit-proven only (prompt-internal) — behavioral
+burn-in rides KR voice dogfooding on the scripted bed assignment.
 
 ## Revision Notes
 

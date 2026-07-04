@@ -20,8 +20,8 @@ Owner: Product + Engineering
 |---|---|---|
 | D1 | Proficiency-gated feedback direction (recast-first below the floor; YL12) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00100-mwn`, `PEDAGOGY_ENGINE_PROFICIENCY_GATE=1`, cloudbuild default `'1'`). Pure `pedagogy/proficiency_gate.py` + reader `practice_analytics.compute_student_proficiency_gate` + route/stance threading; 1725 backend tests OK. Gated behavior is prompt-internal (not headlessly observable) — unit-proven; burn-in via KR voice dogfooding. Rollback `--update-env-vars PEDAGOGY_ENGINE_PROFICIENCY_GATE=0`. |
 | D2 | Task-complexity cap + 8-10 turbulence scaffold fallback | [ ] |
-| D3 | Scripted-read / repeat-after task family (ASR reliability lever) | [ ] |
-| D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | [ ] |
+| D3 | Scripted-read / repeat-after task family (ASR reliability lever) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00102-vbl`, `PEDAGOGY_ENGINE_SCRIPTED_TASKS=1`, cloudbuild default `'1'`, Alembic 0004 on prod). Fifth `task_type` + the builder's first practice-format radio (manual/source flows; Canvas v1-excluded); target expressions are the script; prod-verified end-to-end (create → PG CHECK → plan-preview `scripted_practice`). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-asr-posture-scripted-family-design.md`. See LIMITATIONS (zz). |
+| D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | **LIVE — CUT OVER 2026-07-05** (same rev, `PEDAGOGY_ENGINE_ASR_POSTURE=1`, cloudbuild default `'1'`). Invariant-4 baseline line in ALL voice prompts (first live implementation) + gated YL34 retry posture + promote-back +1 + chip caution (rides the D1 gate; zero extra prompt-path reads). Prompt-internal — burn-in via KR voice dogfood. See LIMITATIONS (aaa). |
 | D5 | Erasure-aware feedback honesty (whisper LM-erasure; debrief/analytics caveats + measure our erasure rate) | [ ] |
 | D6 | Session shape as a band parameter (length/pacing; task repetition lever) | [ ] |
 | D7 | Engagement-mechanics audit (completion framing yes; streaks/guilt/time-pressure no) | [ ] |
@@ -57,6 +57,7 @@ Owner: Product + Engineering
 
 ## Next after D1 cutover
 
-Order by leverage per ENGINE_DELTA: D4+D3 (ASR posture + scripted family — the child-voice
-reliability pair), then D6 (session shape), D2 (task caps), D5 (erasure measurement feeds the
-4-6 feasibility decision), D7 (product audit). Add a LIMITATIONS entry at each cutover.
+Order by leverage per ENGINE_DELTA: ~~D4+D3 (ASR posture + scripted family — the child-voice
+reliability pair)~~ **DONE 2026-07-05**, then D6 (session shape), D2 (task caps), D5 (erasure
+measurement feeds the 4-6 feasibility decision), D7 (product audit). Add a LIMITATIONS entry
+at each cutover.

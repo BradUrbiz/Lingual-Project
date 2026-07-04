@@ -171,10 +171,17 @@ class CompilePromptPlanScriptedTestCase(unittest.TestCase):
     """The selective task_type passthrough in plan.compile_prompt_plan."""
 
     def test_scripted_practice_plan_floors_output_policy(self):
-        plan = compile_prompt_plan(_bootstrap("scripted_practice"))
+        plan = compile_prompt_plan(_bootstrap("scripted_practice"), scripted_tasks=True)
         self.assertEqual(plan.output_policy["min_student_turn_words"], 3)
         self.assertEqual(plan.output_policy["follow_up_pressure"], "light")
         self.assertTrue(plan.output_policy["allow_clarification_requests"])
+
+    def test_scripted_row_with_flag_off_derives_like_before_the_change(self):
+        # Rollback lever: scripted_tasks=False (the default) must keep even a
+        # persisted scripted row on the dead task_type="" derivation.
+        plan = compile_prompt_plan(_bootstrap("scripted_practice"))
+        self.assertEqual(plan.output_policy["min_student_turn_words"], 8)
+        self.assertEqual(plan.output_policy["follow_up_pressure"], "balanced")
 
     def test_legacy_type_output_policy_stays_on_the_dead_default(self):
         # opinion_gap would normally derive 10/high; the dead task_type="" quirk
@@ -206,12 +213,46 @@ class RenderByteIdentityTestCase(unittest.TestCase):
 
     def test_scripted_practice_renders_its_own_template(self):
         prompt = render_assignment_prompt(
-            compile_prompt_plan(_bootstrap("scripted_practice")), "text",
+            compile_prompt_plan(_bootstrap("scripted_practice"), scripted_tasks=True),
+            "text",
+            scripted_tasks=True,
         )
         self.assertIn(_SCRIPTED_HEADLINE, prompt)
         self.assertNotIn(_DEFAULT_HEADLINE, prompt)
         self.assertIn("Script lines, in order:", prompt)
         self.assertIn("~3+ word", prompt)  # output policy floor rendered into TUTOR STANCE
+
+    def test_scripted_row_renders_default_template_when_flag_off(self):
+        # Codex review finding (2026-07-05): with the flag off, a persisted
+        # scripted row must render exactly like before the change — the flag
+        # flip is a template rollback lever, not just a creation gate.
+        scripted_off = render_assignment_prompt(
+            compile_prompt_plan(_bootstrap("scripted_practice")), "text",
+        )
+        self.assertIn(_DEFAULT_HEADLINE, scripted_off)
+        self.assertNotIn(_SCRIPTED_HEADLINE, scripted_off)
+        self.assertNotIn("Script lines, in order:", scripted_off)
+        # Byte-identical to a legacy-type row with the same content (both ride
+        # the dead task_type="" derivation; only the spine's persisted fields
+        # could differ, and _bootstrap varies nothing but taskType).
+        legacy = render_assignment_prompt(
+            compile_prompt_plan(_bootstrap("decision_making")), "text",
+        )
+        self.assertEqual(
+            scripted_off.replace("scripted_practice", "decision_making"), legacy
+        )
+
+    def test_seam_threads_the_env_flag(self):
+        from backend.services.pedagogy.integration import resolve_assignment_system_prompt
+        bootstrap = {"systemPromptPreview": "BASE", **_bootstrap("scripted_practice")}
+        with mock.patch.dict(os.environ, {"PEDAGOGY_ENGINE_SCRIPTED_TASKS": "1"}):
+            on = resolve_assignment_system_prompt(bootstrap, surface="text")
+        with mock.patch.dict(os.environ, {"PEDAGOGY_ENGINE_SCRIPTED_TASKS": "0"}):
+            off = resolve_assignment_system_prompt(bootstrap, surface="text")
+        self.assertIn(_SCRIPTED_HEADLINE, on)
+        self.assertIn("Script lines, in order:", on)
+        self.assertIn(_DEFAULT_HEADLINE, off)
+        self.assertNotIn("Script lines, in order:", off)
 
 
 class ResolveBootstrapOutputPolicyPassthroughTestCase(unittest.TestCase):

@@ -36,6 +36,7 @@ def render_assignment_prompt(
     surface: str = "text",
     correction_light: bool = False,
     asr_posture: bool = False,
+    scripted_tasks: bool = False,
 ) -> str:
     """Render ``plan`` to a system-prompt string for ``surface`` ("voice"/"text").
 
@@ -44,6 +45,11 @@ def render_assignment_prompt(
     (plus the YL34 gated retry lines when ``plan.proficiency_gate.gated``) into
     the TUTOR STANCE block. Off, or on the text surface (typed input has no
     ASR), rendering is byte-identical.
+
+    ``scripted_tasks`` (young-learner D3) is off by default; when off, a
+    persisted ``scripted_practice`` row renders the default task template, so
+    flipping the flag back off is a real rollback lever for the template, not
+    just a creation gate.
     """
     base_prompt = plan.base_prompt
 
@@ -85,12 +91,12 @@ def render_assignment_prompt(
     )
 
     # D3 selective passthrough: the real task type is threaded through ONLY for
-    # scripted_practice, whose template actually fires; the four legacy types
-    # keep the dead task_type="" quirk so every existing prompt stays
-    # byte-identical (see docs/superpowers/specs/2026-07-05-pedagogy-yl-asr-
-    # posture-scripted-family-design.md).
+    # scripted_practice, and only while its flag is on (the docstring's
+    # rollback note); the four legacy types keep the dead task_type="" quirk so
+    # every existing prompt stays byte-identical (see docs/superpowers/specs/
+    # 2026-07-05-pedagogy-yl-asr-posture-scripted-family-design.md).
     task_directive = build_task_template_prompt(
-        task_type=plan.task_type if plan.task_type == "scripted_practice" else "",
+        task_type=plan.task_type if (scripted_tasks and plan.task_type == "scripted_practice") else "",
         assignment=assignment,
         curriculum=curriculum,
         pedagogy=pedagogy,

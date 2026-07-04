@@ -38,8 +38,10 @@ into S3.3 promote-back thresholds and the S3.2 chip prompt.
 Two independent cutovers, both `default '0'` in cloudbuild, byte-identical off:
 
 - `PEDAGOGY_ENGINE_SCRIPTED_TASKS` (D3) — gates route validation acceptance,
-  the `scriptedTasksEnabled` field the builder consumes, and nothing else
-  (rendering is data-driven by the persisted enum; see Rollback).
+  the `scriptedTasksEnabled` field the builder consumes, AND the template /
+  output-policy passthrough (threaded as a boolean from
+  `resolve_assignment_system_prompt`, keeping the renderer pure) — so flipping
+  it off rolls persisted scripted rows back to the default template.
 - `PEDAGOGY_ENGINE_ASR_POSTURE` (D4) — gates the voice stance lines, the
   promote-back delta, and the chip-prompt caution line.
 
@@ -71,11 +73,15 @@ The render path today passes `task_type=""` into both
 `assignment_resolver.py:1005`), so the per-type `_TASK_TEMPLATE_RULES` and
 per-type output-policy derivation are dead in the live path — every assignment
 gets the default template. **Preserve that for the four existing types**; pass
-the real task type through *only* when it equals `scripted_practice`. Existing
-assignment prompts stay byte-identical (golden equality tests). No flag check
-in the renderer: when the flag is off no assignment can be created with the
-type, and any pre-existing scripted rows degrade gracefully to the default
-template if the flag is later reverted.
+the real task type through *only* when it equals `scripted_practice` AND the
+flag boolean threaded from the integration seam is on (the renderer stays
+pure — `resolve_assignment_system_prompt` reads the env). Existing assignment
+prompts stay byte-identical (golden equality tests), and a pre-existing
+scripted row degrades to the default template the moment the flag is
+reverted — the flip is a real template rollback lever, not just a creation
+gate. (v1 of this spec said "no flag check in the renderer", which contradicted
+its own rollback sentence; the codex review caught the implementation following
+the former — resolved in favor of the rollback semantics.)
 
 ### Template content (`_TASK_TEMPLATE_RULES['scripted_practice']`)
 
@@ -242,6 +248,18 @@ template if D3 is reverted (documented above).
   `custom_prompt`; everything else defaults to `decision_making`
   (`curriculum_admin.py:348`, PG server_default). D3's radio is the product's
   first task-type authoring affordance.
+- The live CHECK constraint is named `ck_assignments_task_type`, not the
+  model's bare `name='task_type'` — the 0001 baseline bootstrapped through
+  `NAMING_CONVENTION` (`backend/db/base.py`), which `op.create_check_constraint`
+  does not apply. The impl agent caught this by introspecting
+  `Assignment.__table__.constraints`; a migration against the bare name would
+  have failed in prod.
+- Codex review (gpt-5.5 high) caught the one real defect: the renderer passed
+  a persisted scripted row's type through with the flag OFF, breaking both the
+  byte-identical-off invariant and the spec's own rollback promise. Fixed by
+  threading the flag boolean through `compile_prompt_plan` /
+  `render_assignment_prompt` from the seam (+3 tests, incl. a flag-off
+  byte-equality test against a legacy-type row).
 
 ## Outcomes & Retrospective
 
@@ -250,3 +268,7 @@ Pending — written at finish.
 ## Revision Notes
 
 - v1 2026-07-05 — initial spec from the approved design (approach 1, option A).
+- v2 2026-07-05 — post-review: flag now gates the template/output-policy
+  passthrough at the integration seam (codex finding); v1's "no flag check in
+  the renderer" sentence removed as self-contradictory with the rollback
+  promise.

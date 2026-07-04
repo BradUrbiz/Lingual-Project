@@ -302,7 +302,7 @@ Fields:
 - `due_at`
 - `modality_override`
 - `max_attempts`
-- `task_type` (enum: `information_gap`, `opinion_gap`, `decision_making`, `custom_prompt`; default `decision_making`). When `custom_prompt`, the assignment is scaffold-free: `instructions` is used as the system prompt with only the `target_language_intensity` policy appended (scenario / target expressions / target vocabulary / focus grammar / objectives / teacher notes / success criteria scaffolding is skipped). Analytics that depend on target expressions, focus grammar, or rubric dimensions are intentionally N/A for these assignments.
+- `task_type` (enum: `information_gap`, `opinion_gap`, `decision_making`, `custom_prompt`, `scripted_practice`; default `decision_making`). When `custom_prompt`, the assignment is scaffold-free: `instructions` is used as the system prompt with only the `target_language_intensity` policy appended (scenario / target expressions / target vocabulary / focus grammar / objectives / teacher notes / success criteria scaffolding is skipped). Analytics that depend on target expressions, focus grammar, or rubric dimensions are intentionally N/A for these assignments. `scripted_practice` (young-learner D3, 2026-07-05, flag `PEDAGOGY_ENGINE_SCRIPTED_TASKS`) is the scripted repeat-after family: the teacher's target expressions become the script (model → repeat → vary); creation requires ≥1 target expression or vocabulary item, and it is the only task type whose per-type prompt template and output-policy derivation actually fire (the four legacy types deliberately keep the default template for byte-identity with the retired builder).
 - `success_criteria`
 - `created_by_uid`
 - `instructions`

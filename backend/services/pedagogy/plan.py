@@ -102,6 +102,7 @@ def compile_prompt_plan(
     coverage_state: CoverageState | None = None,
     affect_state: AffectState | None = None,
     proficiency_gate: ProficiencyGate | None = None,
+    scripted_tasks: bool = False,
 ) -> PromptPlan:
     """Compile a resolved assignment ``bootstrap`` into a :class:`PromptPlan`.
 
@@ -137,12 +138,13 @@ def compile_prompt_plan(
     # Pre-normalize output policy WITH evidence, exactly as the resolver does at
     # the top of build_assignment_system_prompt — required for byte-equivalence.
     # D3 selective passthrough: real task type ONLY for scripted_practice (whose
-    # output-policy floor must actually apply); the four legacy types keep the
-    # dead task_type="" quirk so every existing plan's output policy stays
-    # byte-identical.
+    # output-policy floor must actually apply) AND only while its flag is on —
+    # flag off, a persisted scripted row must derive byte-identically to before
+    # the change (the rollback lever). The four legacy types keep the dead
+    # task_type="" quirk unconditionally.
     output_policy = normalize_output_policy(
         mapping.get("outputPolicy"),
-        task_type=task_type if task_type == "scripted_practice" else "",
+        task_type=task_type if (scripted_tasks and task_type == "scripted_practice") else "",
         evidence=pedagogy.get("evidence"),
         feedback_mode=feedback_policy.get("mode", "balanced"),
     )

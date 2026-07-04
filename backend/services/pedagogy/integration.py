@@ -198,14 +198,17 @@ def resolve_assignment_system_prompt(
     YL34 stance lines; off (default) renders byte-identically to today.
     """
     correction_light = promote_back_enabled() and coach_chips_enabled()
+    scripted_tasks = scripted_tasks_enabled()
     return render_assignment_prompt(
         compile_prompt_plan(
             bootstrap,
             coverage_state=coverage_state,
             affect_state=affect_state,
             proficiency_gate=proficiency_gate,
+            scripted_tasks=scripted_tasks,
         ),
         surface,
         correction_light=correction_light,
         asr_posture=asr_posture_enabled(),
+        scripted_tasks=scripted_tasks,
     )

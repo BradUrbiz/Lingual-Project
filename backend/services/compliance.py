@@ -122,16 +122,14 @@ def _compute_voice_allowed(
     guardian_consent_status: str,
     voice_consent_status: str,
 ) -> bool:
-    # TEMPORARY PILOT OVERRIDE: voice is unconditionally allowed for every
-    # student regardless of consent state. Consent fields are still written
-    # (audit trail preserved) but no longer gate practice. To revert, remove
-    # this shortcut and restore the prior gate:
-    #     if voice_consent_status != "granted":
-    #         return False
-    #     if guardian_consent_status == "revoked":
-    #         return False
-    #     return True
-    del is_minor, guardian_consent_status, voice_consent_status
+    # Guardian "unknown" does not block a self-consented student (pilot schools
+    # opt in via onboarding + enrollment auto-grant); an explicit guardian
+    # revoke always wins over the student's own grant.
+    del is_minor
+    if voice_consent_status != "granted":
+        return False
+    if guardian_consent_status == "revoked":
+        return False
     return True
 
 
@@ -358,16 +356,12 @@ def create_consent_event(
 
 
 def build_voice_block_reasons(record: dict[str, Any]) -> list[str]:
-    # TEMPORARY PILOT OVERRIDE: voice is never blocked for any student, so no
-    # block reasons are ever surfaced. To revert, restore the prior logic:
-    #     reasons: list[str] = []
-    #     if record.get("guardian_consent_status") == "revoked":
-    #         reasons.append("Guardian has revoked voice consent for this student.")
-    #     if record.get("voice_consent_status") != "granted":
-    #         reasons.append("Voice consent has not been granted for this student.")
-    #     return reasons
-    del record
-    return []
+    reasons: list[str] = []
+    if record.get("guardian_consent_status") == "revoked":
+        reasons.append("Guardian has revoked voice consent for this student.")
+    if record.get("voice_consent_status") != "granted":
+        reasons.append("Voice consent has not been granted for this student.")
+    return reasons
 
 
 def apply_launch_compliance(

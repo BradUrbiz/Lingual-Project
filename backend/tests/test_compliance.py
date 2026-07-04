@@ -253,14 +253,13 @@ class TestNormalizeComplianceVoiceAllowed(unittest.TestCase):
         )
         self.assertTrue(result["voice_allowed"])
 
-    def test_voice_not_granted_adult_allowed_under_pilot_override(self):
-        """Pilot override: voice is unconditionally allowed regardless of consent state."""
+    def test_voice_not_granted_adult_blocks(self):
         result = normalize_student_compliance_record(
             {"is_minor": False, "voice_consent_status": "unknown"},
             org_id="org-1",
             student_uid="stu-1",
         )
-        self.assertTrue(result["voice_allowed"])
+        self.assertFalse(result["voice_allowed"])
 
     def test_minor_with_guardian_and_voice_granted(self):
         result = normalize_student_compliance_record(
@@ -274,8 +273,8 @@ class TestNormalizeComplianceVoiceAllowed(unittest.TestCase):
         )
         self.assertTrue(result["voice_allowed"])
 
-    def test_minor_without_guardian_consent_allowed_under_pilot(self):
-        """Pilot rule: guardian=unknown no longer blocks — student self-consent suffices."""
+    def test_minor_without_guardian_consent_allowed_by_self_consent(self):
+        """Guardian=unknown does not block — student self-consent suffices; only an explicit revoke wins."""
         result = normalize_student_compliance_record(
             {
                 "is_minor": True,
@@ -287,8 +286,8 @@ class TestNormalizeComplianceVoiceAllowed(unittest.TestCase):
         )
         self.assertTrue(result["voice_allowed"])
 
-    def test_minor_with_guardian_revoked_allowed_under_pilot_override(self):
-        """Pilot override: even an explicit guardian revoke no longer blocks voice."""
+    def test_minor_with_guardian_revoked_blocks(self):
+        """An explicit guardian revoke blocks voice even when the student granted."""
         result = normalize_student_compliance_record(
             {
                 "is_minor": True,
@@ -298,10 +297,9 @@ class TestNormalizeComplianceVoiceAllowed(unittest.TestCase):
             org_id="org-1",
             student_uid="stu-1",
         )
-        self.assertTrue(result["voice_allowed"])
+        self.assertFalse(result["voice_allowed"])
 
-    def test_minor_with_voice_revoked_allowed_under_pilot_override(self):
-        """Pilot override: voice_consent_status=revoked no longer blocks voice."""
+    def test_minor_with_voice_revoked_blocks(self):
         result = normalize_student_compliance_record(
             {
                 "is_minor": True,
@@ -311,7 +309,7 @@ class TestNormalizeComplianceVoiceAllowed(unittest.TestCase):
             org_id="org-1",
             student_uid="stu-1",
         )
-        self.assertTrue(result["voice_allowed"])
+        self.assertFalse(result["voice_allowed"])
 
 
 # ---------------------------------------------------------------------------
@@ -404,32 +402,39 @@ class TestBuildVoiceBlockReasons(unittest.TestCase):
         }
         self.assertEqual(build_voice_block_reasons(record), [])
 
-    def test_no_reasons_when_guardian_explicitly_revoked_under_pilot_override(self):
-        """Pilot override: voice is never blocked, so no reasons are surfaced."""
+    def test_guardian_explicitly_revoked_surfaces_reason(self):
         record = {
             "is_minor": True,
             "guardian_consent_status": "revoked",
             "voice_consent_status": "granted",
         }
-        self.assertEqual(build_voice_block_reasons(record), [])
+        self.assertEqual(
+            build_voice_block_reasons(record),
+            ["Guardian has revoked voice consent for this student."],
+        )
 
-    def test_no_reasons_when_voice_not_granted_under_pilot_override(self):
-        """Pilot override: voice_consent_status=revoked no longer surfaces a reason."""
+    def test_voice_not_granted_surfaces_reason(self):
         record = {
             "is_minor": False,
             "guardian_consent_status": "not_required",
             "voice_consent_status": "revoked",
         }
-        self.assertEqual(build_voice_block_reasons(record), [])
+        self.assertEqual(
+            build_voice_block_reasons(record),
+            ["Voice consent has not been granted for this student."],
+        )
 
-    def test_no_reasons_for_minor_without_any_consent_under_pilot_override(self):
-        """Pilot override: minor with no consent no longer surfaces a reason."""
+    def test_minor_without_any_consent_surfaces_voice_reason_only(self):
+        """Guardian=unknown itself is not a reason; the missing voice grant is."""
         record = {
             "is_minor": True,
             "guardian_consent_status": "unknown",
             "voice_consent_status": "unknown",
         }
-        self.assertEqual(build_voice_block_reasons(record), [])
+        self.assertEqual(
+            build_voice_block_reasons(record),
+            ["Voice consent has not been granted for this student."],
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -534,7 +539,7 @@ class TestApplyLaunchComplianceVoiceBlocked(unittest.TestCase):
 
     def test_hybrid_voice_blocked_fallback_enabled(self):
         # Pilot override: build_voice_block_reasons always returns [], so the
-        # fallback path still downgrades to text_only but surfaces no reasons.
+        # fallback path downgrades to text_only and surfaces the block reason.
         result = apply_launch_compliance(
             {"mode": "hybrid", "text_fallback_enabled": True},
             {
@@ -549,7 +554,10 @@ class TestApplyLaunchComplianceVoiceBlocked(unittest.TestCase):
         self.assertFalse(result["voiceAllowed"])
         self.assertTrue(result["textAllowed"])
         self.assertTrue(result["fallbackApplied"])
-        self.assertEqual(result["blockedReasons"], [])
+        self.assertEqual(
+            result["blockedReasons"],
+            ["Voice consent has not been granted for this student."],
+        )
 
     def test_hybrid_voice_blocked_fallback_disabled(self):
         result = apply_launch_compliance(
@@ -654,8 +662,8 @@ class TestResolveStudentComplianceRecord(unittest.TestCase):
         result = resolve_student_compliance_record(deps, org_id="org-1", student_uid="stu-1")
         self.assertFalse(result["is_minor"])
         self.assertEqual(result["guardian_consent_status"], "not_required")
-        # Pilot override: voice is unconditionally allowed regardless of consent state.
-        self.assertTrue(result["voice_allowed"])
+        # No stored consent -> voice_consent_status "unknown" -> voice blocked.
+        self.assertFalse(result["voice_allowed"])
 
     def test_legacy_path_when_db_lacks_method(self):
         """When db has no get_student_compliance_record, returns a permissive legacy fallback."""
@@ -776,8 +784,8 @@ class TestResolveAssignmentLaunch(unittest.TestCase):
         self.assertTrue(launch["textAllowed"])
         self.assertFalse(launch["fallbackApplied"])
 
-    def test_guardian_revoked_does_not_trigger_fallback_under_pilot_override(self):
-        """Pilot override: guardian=revoked no longer blocks voice, so no fallback."""
+    def test_guardian_revoked_blocks_voice_and_falls_back_to_text(self):
+        """Guardian=revoked blocks voice even with a student grant; hybrid falls back to text."""
         db = FakeComplianceDb()
         db.users["stu-1"] = {"uid": "stu-1", "profile": {"age": 14}}
         db.student_compliance_records["org-1_stu-1"] = {
@@ -792,9 +800,10 @@ class TestResolveAssignmentLaunch(unittest.TestCase):
             student_uid="stu-1",
             modality_policy={"mode": "hybrid", "text_fallback_enabled": True},
         )
-        self.assertTrue(launch["voiceAllowed"])
+        self.assertFalse(launch["voiceAllowed"])
         self.assertTrue(launch["textAllowed"])
-        self.assertFalse(launch["fallbackApplied"])
+        self.assertTrue(launch["fallbackApplied"])
+        self.assertTrue(launch["blockedReasons"])
 
     def test_teacher_preview_bypasses(self):
         db = FakeComplianceDb()
@@ -899,12 +908,11 @@ class TestAutoGrantVoiceConsentForPilot(unittest.TestCase):
         }
         auto_grant_voice_consent_for_pilot(db, org_id="org-1", student_uid="stu-1")
         record = db.get_student_compliance_record("org-1", "stu-1")
-        # Auto-grant still preserves guardian=revoked in the stored record
-        # (audit trail intact), but under the pilot override voice_allowed
-        # is now True regardless.
+        # Auto-grant fills the student's voice consent but never touches an
+        # explicit guardian revoke — and the revoke keeps voice blocked.
         self.assertEqual(record["voice_consent_status"], "granted")
         self.assertEqual(record["guardian_consent_status"], "revoked")
-        self.assertTrue(record["voice_allowed"])
+        self.assertFalse(record["voice_allowed"])
 
     def test_idempotent_when_already_granted(self):
         db = self._setup_db(student_age=15)

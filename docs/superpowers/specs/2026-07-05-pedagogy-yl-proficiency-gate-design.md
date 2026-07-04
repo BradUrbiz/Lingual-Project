@@ -1,6 +1,6 @@
 # Young-Learner D1 — Proficiency-Gated Feedback Direction
 
-Status: SHIPPED behind flag 2026-07-05 (`PEDAGOGY_ENGINE_PROFICIENCY_GATE`, default `'0'`, NOT cut over)
+Status: LIVE — CUT OVER 2026-07-05 (`PEDAGOGY_ENGINE_PROFICIENCY_GATE=1`, rev `lingual-app-00100-mwn`, cloudbuild default `'1'`)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL12 / YL13 / YL15
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D1
 

@@ -18,7 +18,7 @@ Owner: Product + Engineering
 
 | # | Item | Status |
 |---|---|---|
-| D1 | Proficiency-gated feedback direction (recast-first below the floor; YL12) | **BUILT behind `PEDAGOGY_ENGINE_PROFICIENCY_GATE` (default '0'), 2026-07-05.** Pure `pedagogy/proficiency_gate.py` + reader `practice_analytics.compute_student_proficiency_gate` + route/stance threading; byte-identical off; 1725 backend tests OK. Cutover after KR dogfood. |
+| D1 | Proficiency-gated feedback direction (recast-first below the floor; YL12) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00100-mwn`, `PEDAGOGY_ENGINE_PROFICIENCY_GATE=1`, cloudbuild default `'1'`). Pure `pedagogy/proficiency_gate.py` + reader `practice_analytics.compute_student_proficiency_gate` + route/stance threading; 1725 backend tests OK. Gated behavior is prompt-internal (not headlessly observable) — unit-proven; burn-in via KR voice dogfooding. Rollback `--update-env-vars PEDAGOGY_ENGINE_PROFICIENCY_GATE=0`. |
 | D2 | Task-complexity cap + 8-10 turbulence scaffold fallback | [ ] |
 | D3 | Scripted-read / repeat-after task family (ASR reliability lever) | [ ] |
 | D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | [ ] |

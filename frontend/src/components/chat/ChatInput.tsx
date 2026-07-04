@@ -32,7 +32,6 @@ export function ChatInput({
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        aria-label={placeholder || 'Message input'}
         disabled={disabled}
         autoResize
         rows={1}

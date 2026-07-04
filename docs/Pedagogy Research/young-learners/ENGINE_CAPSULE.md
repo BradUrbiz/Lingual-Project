@@ -1,13 +1,9 @@
 # Engine Capsule — context for the Young-Learner (4–13) deep-research run
 
-Status: research-run attachment, written 2026-07-04. Distilled from our internal engine
-architecture spec (`PEDAGOGY_ENGINE.md` — not attached; this capsule replaces it).
-Purpose: this file is an **attachment for a GPT Deep Research run**. The research agent has **no
-access to our repository** — this capsule plus the attached `RESEARCH_SLA_GROUNDING.md` are its
-only context about us. It gives the *minimum* accurate picture of what Lingual runs today, so
+Status: research input, written 2026-07-04. Distilled from `docs/school-integration/Pedagogy Engineering/PEDAGOGY_ENGINE.md` @ HEAD.
+Purpose: give the research agent the *minimum* accurate picture of what Lingual runs today, so
 findings land as a **delta against an existing secondary-level engine** — without anchoring the
-research on our secondary-level design choices. It is not a spec and must not be treated as one.
-Any file paths mentioned inside the attachments are internal repository paths — ignore them.
+research on our secondary-level design choices. This is not a spec and must not be treated as one.
 
 ---
 
@@ -43,16 +39,6 @@ re-steering) is built but activation is evidence-gated.
 5. Post-task bundling — non-critical errors accumulate into a short (20–40s) post-task review.
 6. Flow by default, uptake by exception — interrupt only for repeated or teacher-target errors.
 
-## The design spine — task–target alignment (from our design language)
-
-The thesis every assignment is built on: *an assignment is a designed constraint on an open-ended
-dialogue* — the task must make the target language **necessary, not optional**; a good assignment
-is one where succeeding at the task requires using the targets. For secondary learners this
-survived verification (task *design* forces the form; task *difficulty* as a grammar-forcer was
-refuted — see attached `RESEARCH_SLA_GROUNDING.md` F1/F3). **Open question for this run:** does
-this spine survive early-childhood pedagogy, or does the young-learner evidence favor
-input-flooding, routine, and play over target-forcing task design?
-
 ## Assumptions baked in today that are SECONDARY+ (≈13 and up) — the parts under question
 
 1. **The learner reads.** Coach chips, the Ask tab, the post-task review, captions, and every text
@@ -71,7 +57,7 @@ input-flooding, routine, and play over target-forcing task design?
 7. **ASR expectations are tuned to adolescent/adult speech**; confidence gating exists but
    thresholds were never designed for child voices.
 
-Our engine spec itself already fences this off: *"younger-child mode is out of scope until
+The engine spec itself already fences this off (L3 §7): *"younger-child mode is out of scope until
 age-band policy, guardian visibility, and child-ASR thresholds are designed explicitly."* This
 research run is step one of exactly that design.
 
@@ -84,9 +70,8 @@ different engine).
 ## What is NOT in question (do not spend research budget here)
 
 - Whether AI conversational tutors advance L2 acquisition at all — already grounded (chatbot
-  meta-analysis g≈0.608; see attached `RESEARCH_SLA_GROUNDING.md`, finding F8).
-- The secondary-level engine design itself — F1–F8 in the attached `RESEARCH_SLA_GROUNDING.md` are
-  verified for that population; the question is which of them **hold, invert, or become
-  inapplicable** at 4–13.
+  meta-analysis g≈0.608; see `RESEARCH_SLA_GROUNDING.md` F8).
+- The secondary-level engine design itself — F1–F8 in `RESEARCH_SLA_GROUNDING.md` are verified for
+  that population; the question is which of them **hold, invert, or become inapplicable** at 4–13.
 - Engine implementation design for young learners — that is a downstream internal task fed by this
   research, not part of it.

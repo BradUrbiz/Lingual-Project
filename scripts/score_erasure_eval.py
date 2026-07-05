@@ -36,9 +36,12 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 import re
 import sys
 from typing import Any
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _PUNCT_RE = re.compile(r"[^\w\s]", re.UNICODE)
 _ALIGN_MIN_RATIO = 0.5

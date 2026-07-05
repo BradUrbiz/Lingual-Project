@@ -65,3 +65,13 @@ UI strings render through `useLanguage().t(key)` (`contexts/LanguageContext.tsx`
 
 - **Do not edit `static/react/`** — it is the frontend build output (`npm run build` regenerates it).
 - `frontend/src/dataconnect-generated/` is generated (Firebase Data Connect) — do not hand-edit.
+
+### Student-surface engagement guardrails (D7, 2026-07-06)
+
+Evidence-backed product rule for every student-facing surface (`docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md`, YL44/YL53/YL58/YL59 — tangible rewards crowd out intrinsic motivation more in children; completion, not minutes, predicts gains):
+
+- **Yes:** progress/completion framing — counts done, N/M correct, accuracy, warm completion celebration (Trophy on an end screen is fine).
+- **No:** streaks or daily goals, guilt-tripping or disappointed characters, time-pressure mechanics (visible countdowns, urgency copy), reward currencies (points/XP/coins/gems), social comparison (leaderboards).
+- Progress stats use the **completion axis** (tasks/assignments completed), never minutes practiced.
+- Minigame scores render informationally (N/M, accuracy); numeric `score` fields in saved payloads are analytics-only — do not surface them as currency.
+- Do not re-add the deleted `app.dashboard.stats.*` (streak/weeklyTime/weeklyXP/achievements) keys or a notification-nudge settings section; if a real notifications feature ships, its student-facing copy must clear this guardrail first.

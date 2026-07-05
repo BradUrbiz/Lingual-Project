@@ -24,7 +24,7 @@ Owner: Product + Engineering
 | D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | **LIVE — CUT OVER 2026-07-05** (same rev, `PEDAGOGY_ENGINE_ASR_POSTURE=1`, cloudbuild default `'1'`). Invariant-4 baseline line in ALL voice prompts (first live implementation) + gated YL34 retry posture + promote-back +1 + chip caution (rides the D1 gate; zero extra prompt-path reads). Prompt-internal — burn-in via KR voice dogfood. See LIMITATIONS (aaa). |
 | D5 | Erasure-aware feedback honesty (whisper LM-erasure; debrief/analytics caveats + measure our erasure rate) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00108-4qx`, `PEDAGOGY_ENGINE_ERASURE_HONESTY=1`, cloudbuild default `'1'`). Debrief caveat (session+roll-up, zero frontend) + pure `pedagogy/erasure_meter.py` blind-recast meter in the realized preview + offline TTS known-error eval. **Q3 MEASURED on the live path: preservation 79.2% on adult TTS (~21% erasure floor; third-person -s class erased 4/5 incl. fabricated past tense); 62.5% of injected errors invisible to analytics end-to-end; meter confirmed conservative (recast-marker recall bound).** 1849 backend tests OK; Opus review READY-TO-MERGE (codex stalled). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-erasure-honesty-design.md`. See LIMITATIONS (ddd). |
 | D6 | Session shape as a band parameter (length/pacing; task repetition lever) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00106-z6w`, `PEDAGOGY_ENGINE_SESSION_SHAPE=1`, cloudbuild default `'1'`). Pure `pedagogy/session_shape.py`; AGE-ONLY key (`age_years` 1-12 — narrower than D2 by design; assessed-novice adults NOT shaped); 3 session-arc stance lines both surfaces + default-template unbounded-close form-swap ("Close only after… success criteria" → bounded warm close on partial success); 12-16-turn anchor is a heuristic, checkable against `student_turn_count` telemetry; approach B (runtime wrap nudge) deferred pending dogfood evidence. 19 new tests, suite 1816 OK; Opus review READY-TO-MERGE (codex auth-blocked). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-session-shape-design.md`. See LIMITATIONS (ccc). |
-| D7 | Engagement-mechanics audit (completion framing yes; streaks/guilt/time-pressure no) | [ ] |
+| D7 | Engagement-mechanics audit (completion framing yes; streaks/guilt/time-pressure no) | **DONE 2026-07-06.** Audit verdict: product already clean at the mechanic level (no streaks/timers/guilt characters/leaderboards). Fixed the copy-level violations (streak-calendar promise, orphaned `app.dashboard.stats.*` reward keys, WordMatch/FlashcardFlip points-currency framing, dead notification-nudge toggles) and codified the guardrail in `frontend/CLAUDE.md`. No flag (copy-only). Spec: `docs/doperpowers/specs/2026-07-06-pedagogy-yl-engagement-audit-design.md`. |
 | D8 | Teacher-scaffolding posture (assignment/recycling over free-practice for this market) | already the product's shape; keep |
 
 ## Pilot prerequisites (before ANY minor-focused pilot)
@@ -62,5 +62,9 @@ reliability pair)~~ **DONE 2026-07-05**, ~~D2 (task caps)~~ **DONE 2026-07-05** 
 of D6 by human decision), ~~D6 (session shape)~~ **DONE 2026-07-05**, ~~D5 (erasure
 measurement feeds the 4-6 feasibility decision)~~ **DONE 2026-07-05 — measured: 79.2%
 preservation on adult TTS, erasure concentrated in third-person -s; the 4-6 feasibility
-input now has a real floor number**, then D7 (product audit). Add a LIMITATIONS entry
-at each cutover.
+input now has a real floor number**, ~~then D7 (product audit)~~ **DONE 2026-07-06 (no flag —
+copy-only; guardrail codified in frontend/CLAUDE.md)**. Add a LIMITATIONS entry at each cutover.
+
+**D-series complete (D1-D7 shipped; D8 was already the product's shape).** Remaining for this
+market: KR voice dogfood burn-in of the prompt-level slices, and the separately-gated 4-6
+feasibility decision (D5's erasure floor is its input).

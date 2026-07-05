@@ -4,6 +4,7 @@ import { useReducer, useEffect, useRef } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { X, Trophy, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Flashcard {
   korean: string;
@@ -68,6 +69,7 @@ function flashcardReducer(state: FlashcardState, action: FlashcardAction): Flash
 }
 
 export function FlashcardFlip({ flashcards, dir, onClose }: FlashcardFlipProps) {
+  const { t } = useLanguage();
   const [flashcardState, dispatchFlashcard] = useReducer(
     flashcardReducer,
     INITIAL_FLASHCARD_STATE
@@ -115,7 +117,7 @@ export function FlashcardFlip({ flashcards, dir, onClose }: FlashcardFlipProps) 
           <div className="size-16 rounded-2xl bg-accent text-accent-foreground border-2 border-foreground flex items-center justify-center mx-auto mb-6 shadow-stamp-sm">
             <Trophy size={32} strokeWidth={2.5} />
           </div>
-          <h2 className="text-3xl font-display font-bold text-foreground mb-2">Game Over!</h2>
+          <h2 className="text-3xl font-display font-bold text-foreground mb-2">{t('app.games.result.allDone') || 'All done!'}</h2>
           <p className="text-muted-foreground mb-6">Great effort on this practice session</p>
 
           <div className="bg-secondary rounded-xl border-2 border-border p-6 mb-6">
@@ -164,7 +166,11 @@ export function FlashcardFlip({ flashcards, dir, onClose }: FlashcardFlipProps) 
           </div>
           <div className="flex items-center gap-4">
             <div className="bg-success/10 text-success px-3 py-1.5 rounded-lg border border-success/20">
-              <span className="text-sm font-bold">Score: {score}</span>
+              <span className="text-sm font-bold">
+                {(t('app.games.result.correctChip') || '{n}/{m} correct')
+                  .replace('{n}', String(score))
+                  .replace('{m}', String(flashcards.length))}
+              </span>
             </div>
             <button type="button"
               onClick={onClose}

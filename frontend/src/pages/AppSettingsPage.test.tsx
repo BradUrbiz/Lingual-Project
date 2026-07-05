@@ -46,7 +46,6 @@ vi.mock('@/contexts/LanguageContext', () => ({
         'app.settings.title': 'Settings',
         'app.settings.tabs.account': 'Account',
         'app.settings.tabs.password': 'Password & Security',
-        'app.settings.tabs.notifications': 'Notifications',
         'app.settings.tabs.privacy': 'Privacy & Data',
         'app.settings.tabs.devices': 'Devices',
         'app.settings.password.title': 'Password & Security',

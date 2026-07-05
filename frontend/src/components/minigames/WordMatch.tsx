@@ -4,6 +4,7 @@ import { useMemo, useReducer } from 'react';
 import { m } from 'framer-motion';
 import { X, Trophy, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // Use public path for Vite static asset
 const wordMatchLogo = '/minigamelogos/wordmatchlogo.png';
@@ -23,7 +24,6 @@ type WordMatchState = {
   selectedLeft: number | null;
   selectedRight: number | null;
   matched: { left: number[]; right: number[] };
-  score: number;
   gameOver: boolean;
 };
 
@@ -42,7 +42,6 @@ const INITIAL_WORD_MATCH_STATE: WordMatchState = {
   selectedLeft: null,
   selectedRight: null,
   matched: { left: [], right: [] },
-  score: 0,
   gameOver: false,
 };
 
@@ -98,7 +97,6 @@ function wordMatchReducer(state: WordMatchState, action: WordMatchAction): WordM
         selectedLeft,
         selectedRight,
         matched: nextMatched,
-        score: state.score + 10,
         gameOver: nextMatched.left.length === action.wordPairs.length,
       };
     }
@@ -116,11 +114,12 @@ export function WordMatch({ wordPairs, dir, onClose }: WordMatchProps) {
     () => shuffleWords(wordPairs.map((w) => w.english)),
     [wordPairs]
   );
+  const { t } = useLanguage();
   const [wordMatchState, dispatchWordMatch] = useReducer(
     wordMatchReducer,
     INITIAL_WORD_MATCH_STATE
   );
-  const { selectedLeft, selectedRight, matched, score, gameOver } = wordMatchState;
+  const { selectedLeft, selectedRight, matched, gameOver } = wordMatchState;
 
   // Handle selection and matching
   const handleSelect = (side: 'left' | 'right', idx: number) => {
@@ -175,11 +174,8 @@ export function WordMatch({ wordPairs, dir, onClose }: WordMatchProps) {
           </button>
         </div>
 
-        {/* Score */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="bg-success/10 text-success px-4 py-2 rounded-xl border-2 border-success/30">
-            <span className="text-lg font-bold">Score: {score}</span>
-          </div>
+        {/* Progress */}
+        <div className="flex items-center justify-end mb-6">
           <div className="bg-secondary text-muted-foreground px-4 py-2 rounded-xl border-2 border-border">
             <span className="text-sm font-semibold">
               {matched.left.length}/{wordPairs.length} matched
@@ -197,7 +193,7 @@ export function WordMatch({ wordPairs, dir, onClose }: WordMatchProps) {
             <p className="text-muted-foreground mb-2">All words matched!</p>
             <div className="bg-secondary rounded-xl border-2 border-border px-6 py-4 mb-6">
               <p className="text-3xl font-display font-bold text-primary">
-                {score} points
+                {(t('app.games.wordMatch.pairsMatched') || '{n} pairs matched').replace('{n}', String(wordPairs.length))}
               </p>
             </div>
             <Button onClick={onClose} className="w-40">

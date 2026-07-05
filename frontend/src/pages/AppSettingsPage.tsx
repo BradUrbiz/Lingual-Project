@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import * as Tabs from '@radix-ui/react-tabs';
 import {
   AlertCircle,
-  Bell,
   ChevronRight,
   KeyRound,
   Lock,
@@ -26,13 +25,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useLearningLocale } from '@/contexts/LearningLocaleContext';
 import { DEFAULT_LEARNING_LOCALE, LEARNING_LOCALES } from '@/lib/learningLocales';
 import { AGE_RANGES, ageToRangeLabel } from '@/lib/ageRanges';
-
-const NOTIFICATION_SETTINGS = [
-  { labelKey: 'app.settings.notifications.email.title', descKey: 'app.settings.notifications.email.desc', default: true },
-  { labelKey: 'app.settings.notifications.reminders.title', descKey: 'app.settings.notifications.reminders.desc', default: true },
-  { labelKey: 'app.settings.notifications.teacher.title', descKey: 'app.settings.notifications.teacher.desc', default: true },
-  { labelKey: 'app.settings.notifications.updates.title', descKey: 'app.settings.notifications.updates.desc', default: false },
-];
 
 type SettingsState = {
   firstName: string;
@@ -340,8 +332,6 @@ export function AppSettingsPage() {
             onSave={handleSave}
           />
 
-          <NotificationsSettingsTab t={t} />
-
           <PrivacySettingsTab
             compliance={state.compliance}
             onOpenVoiceConsent={() => navigate('/app/consent/voice')}
@@ -391,7 +381,6 @@ function SettingsTabList({ t }: { t: TranslationFn }) {
   const tabs = [
     { value: 'account', icon: User, label: t('app.settings.tabs.account') },
     { value: 'password', icon: Lock, label: t('app.settings.tabs.password') },
-    { value: 'notifications', icon: Bell, label: t('app.settings.tabs.notifications') },
     { value: 'privacy', icon: Shield, label: t('app.settings.tabs.privacy') },
     { value: 'devices', icon: Smartphone, label: t('app.settings.tabs.devices') },
   ];
@@ -548,47 +537,6 @@ function AccountSettingsTab({
             {state.isSaving ? t('app.settings.account.saving') : t('app.settings.account.save')}
           </button>
         </div>
-      </div>
-    </Tabs.Content>
-  );
-}
-
-function NotificationsSettingsTab({ t }: { t: TranslationFn }) {
-  return (
-    <Tabs.Content
-      value="notifications"
-      className="space-y-6 outline-none animate-in fade-in slide-in-from-right-4 duration-300"
-    >
-      <div>
-        <h2 className="mb-2 text-lg font-display font-bold text-foreground">
-          {t('app.settings.notifications.title')}
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          {t('app.settings.notifications.subtitle')}
-        </p>
-      </div>
-
-      <div className="space-y-4">
-        {NOTIFICATION_SETTINGS.map((setting) => (
-          <div
-            key={setting.labelKey}
-            className="flex items-center justify-between p-4 border-2 border-border rounded-xl hover:bg-secondary transition-colors"
-          >
-            <div>
-              <div className="font-bold text-foreground">{t(setting.labelKey)}</div>
-              <div className="text-sm text-muted-foreground">{t(setting.descKey)}</div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                defaultChecked={setting.default}
-                className="sr-only peer"
-                aria-label={t(setting.labelKey)}
-              />
-              <div className="w-12 h-7 bg-secondary border-2 border-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-foreground after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-card after:border-2 after:border-border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:border-foreground"></div>
-            </label>
-          </div>
-        ))}
       </div>
     </Tabs.Content>
   );

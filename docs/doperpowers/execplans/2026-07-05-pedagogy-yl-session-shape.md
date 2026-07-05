@@ -38,7 +38,7 @@ lines), and after deploy by the flag being live in Cloud Run env.
 - [x] (2026-07-05) M2: plan threading (`PromptPlan.session_shaped`, compile param, `sessionShape` preview key).
 - [x] (2026-07-05) M3: renderer + resolver (stance `session_shape_lines` param + `shape_block`, template identity-checked close swap).
 - [x] (2026-07-05) M4: `session_shape_enabled()` + resolve threading + cloudbuild ('0') + import probe + `backend/CLAUDE.md`; 19 new tests; full suite 1816 OK / 15 skipped (baseline 1797 + 19).
-- [ ] M5: exit gate — codex whole-branch review + adjudication, merge to main, push.
+- [x] (2026-07-05) M5: exit gate — codex dispatch FAILED (revoked refresh token; interactive re-login is user-only) → fallback per repo owner rule: Claude Opus 4.8 high whole-branch review. Verdict READY-TO-MERGE; 0 major, 1 minor (LIMITATIONS (bbb) cross-ref does not enumerate `sessionShape`; fold into the M6 cutover docs), nits recorded. Merged to main + pushed.
 - [ ] M6: deploy inert (REPLACE audit) → flip → prod 200 (/ and /ko/) → durability default '1' + LIMITATIONS entry + roadmap row + spec/execplan retrospectives.
 
 ## Surprises & Discoveries
@@ -59,6 +59,12 @@ lines), and after deploy by the flag being live in Cloud Run env.
   12-16-turn anchor is checkable against real KR sessions later with a query, zero new code.
 - Observation: one test-authoring slip, no code surprises — the byte-identity loop initially compared a D1-gated adult against the NO-gate base, which legitimately differs via D1's recast-first floor; the correct D6 assertion is flag-on vs flag-off with the SAME gate (now `test_gated_adult_render_unchanged_by_the_flag`). Every seam behaved exactly as mapped; the full suite passed on the first post-M4 run.
   Evidence: Ran 1816 tests ... OK (skipped=15).
+- Observation: the codex reviewer could not run (OAuth refresh token revoked — needs an
+  interactive `codex` re-login only the human can do); the Opus fallback reviewed instead
+  and confirmed all 8 invariants PASS, including the D3-quirk adjudication (a persisted
+  scripted row with SCRIPTED_TASKS off degrades to the default template, and bounding its
+  close for a shaped child is D6's intent — coinciding, not conflicting).
+  Evidence: codex job task-mr7jq26e-iq77j2 phase=failed 21s; Opus verdict READY-TO-MERGE.
 
 ## Decision Log
 
@@ -97,6 +103,11 @@ ones that constrain implementation, so this file stands alone:
   Rationale: identity is exactly "the unbounded default rule was selected", stays correct
   if an unknown future task_type falls through to the default, and cannot accidentally
   match a named rule. Date/Author: 2026-07-05 / plan author.
+- Decision (M5 adjudication): the one minor review finding — plan.py's dormant-key comment
+  points at LIMITATIONS (bbb), which enumerates only the D1/D2 keys — is folded into the M6
+  cutover doc pass (add `sessionShape` to (bbb)'s enumeration + write the D6 entry) rather
+  than blocking the merge, per the reviewer's own recommendation.
+  Date/Author: 2026-07-05 / implementer, Opus reviewer concurring.
 - Decision (plan authoring): the swap strings live as constants in the pure module and
   `build_task_template_prompt` takes a bool, not the strings themselves. Rationale:
   single source of truth for the strings; minimal resolver signature.

@@ -148,6 +148,18 @@ def complexity_cap_enabled() -> bool:
     return os.environ.get("PEDAGOGY_ENGINE_COMPLEXITY_CAP", "").strip().lower() in _TRUTHY
 
 
+def session_shape_enabled() -> bool:
+    """Young-learner D6 — session shape as a band parameter (default off).
+
+    Reads PEDAGOGY_ENGINE_SESSION_SHAPE. Gates the three session-arc stance
+    lines and the default-template bounded-close swap for child learners
+    (age-only key, profile age 1-12 — an assessed-novice adult is NOT shaped).
+    Two-flag invariant: the age evidence rides the ProficiencyGate object,
+    which only exists when PEDAGOGY_ENGINE_PROFICIENCY_GATE is also on — this
+    flag alone is inert, never an error (same relationship as D2)."""
+    return os.environ.get("PEDAGOGY_ENGINE_SESSION_SHAPE", "").strip().lower() in _TRUTHY
+
+
 def teacher_preview_enabled() -> bool:
     """L8 Teacher Preview — read-only teacher view of the compiled prompt plan.
     Default off; read-only/additive (no live-path effect)."""
@@ -213,6 +225,11 @@ def resolve_assignment_system_prompt(
     and threads it into ``compile_prompt_plan``, which ANDs it with the cap
     key on ``proficiency_gate`` (D1-gated OR age <= 12). Off, or with no gate
     object, rendering is byte-identical.
+
+    D6 (young-learner session shape) computes ``session_shape_enabled()`` and
+    threads it into ``compile_prompt_plan``, which ANDs it with the age-only
+    shape key on ``proficiency_gate`` (child age 1-12; no proficiency arm).
+    Off, or with no gate object, rendering is byte-identical.
     """
     correction_light = promote_back_enabled() and coach_chips_enabled()
     scripted_tasks = scripted_tasks_enabled()
@@ -224,6 +241,7 @@ def resolve_assignment_system_prompt(
             proficiency_gate=proficiency_gate,
             scripted_tasks=scripted_tasks,
             complexity_cap=complexity_cap_enabled(),
+            session_shape=session_shape_enabled(),
         ),
         surface,
         correction_light=correction_light,

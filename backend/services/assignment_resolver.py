@@ -489,6 +489,7 @@ def build_task_template_prompt(
     curriculum: dict[str, Any] | None,
     pedagogy: dict[str, Any] | None,
     mapping: dict[str, Any] | None = None,
+    session_shaped: bool = False,
 ) -> str:
     assignment = assignment if isinstance(assignment, dict) else {}
     curriculum = curriculum if isinstance(curriculum, dict) else {}
@@ -499,13 +500,30 @@ def build_task_template_prompt(
     situation_seed = _resolve_situation_seed(curriculum)
 
     template_rule = _TASK_TEMPLATE_RULES.get(task_type, _DEFAULT_TASK_TEMPLATE_RULE)
+    phases = list(template_rule["phases"])
+    completion = template_rule["completion"]
+    if session_shaped and template_rule is _DEFAULT_TASK_TEMPLATE_RULE:
+        # D6 (YL50): the default rule's unbounded close ("Close only after...")
+        # is an instruction to overrun a child's attention span; swap ONLY the
+        # close phase and completion line for the bounded forms (form-swap, D2
+        # cap_follow_up_pressure precedent). Named rules are untouched — under
+        # the D3 task_type quirk only the default and scripted rules can
+        # render, and scripted is already arc-bounded by its finite script.
+        # Identity check (not task_type == ""): "the unbounded default rule was
+        # selected" stays correct for any unknown future task_type too.
+        from backend.services.pedagogy.session_shape import (
+            BOUNDED_CLOSE_PHASE,
+            BOUNDED_COMPLETION,
+        )
+        phases[2] = BOUNDED_CLOSE_PHASE
+        completion = BOUNDED_COMPLETION
     lines = [
         template_rule["headline"],
         *[
             f"Phase {index}: {phase}"
-            for index, phase in enumerate(template_rule["phases"], start=1)
+            for index, phase in enumerate(phases, start=1)
         ],
-        f"Completion gate: {template_rule['completion']}",
+        f"Completion gate: {completion}",
     ]
 
     if task_type == "scripted_practice":
@@ -1357,6 +1375,7 @@ def _build_tutor_stance(
     proficiency_gate: Any = None,
     asr_stance_lines: list[str] | None = None,
     task_posture_lines: list[str] | None = None,
+    session_shape_lines: list[str] | None = None,
     complexity_capped: bool = False,
 ) -> str:
     normalized_feedback = normalize_feedback_policy(feedback_policy)
@@ -1484,6 +1503,11 @@ def _build_tutor_stance(
     # byte-identical whenever the flag is off or the learner is uncapped.
     posture_block = "".join(f"- {line}\n" for line in (task_posture_lines or []))
 
+    # D6 session shape: pre-built session-arc lines (both surfaces). Empty
+    # unless the plan was compiled shaped, so this is byte-identical whenever
+    # the flag is off or the learner is not a child.
+    shape_block = "".join(f"- {line}\n" for line in (session_shape_lines or []))
+
     return (
         "TUTOR STANCE:\n"
         f"- {feedback_line}\n"
@@ -1491,6 +1515,7 @@ def _build_tutor_stance(
         f"{affect_block}"
         f"{asr_block}"
         f"{posture_block}"
+        f"{shape_block}"
         f"- {scaffold_line}\n"
         f"- {modeling_line}\n"
         f"- {output_line}\n"

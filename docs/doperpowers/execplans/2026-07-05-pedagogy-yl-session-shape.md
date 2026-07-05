@@ -34,10 +34,10 @@ lines), and after deploy by the flag being live in Cloud Run env.
 
 - [x] (2026-07-05) Design approved by the human (approach A: prompt posture only); spec committed as `5c4e8b4`.
 - [x] (2026-07-05) All code seams read and embedded below (renderer is the sole live call site for both `_build_tutor_stance` and `build_task_template_prompt`).
-- [ ] M1: pure module `session_shape.py` + its test cases.
-- [ ] M2: plan threading (`PromptPlan.session_shaped`, compile param, `sessionShape` preview key) + tests.
-- [ ] M3: renderer + resolver (stance param, template close swap) + byte-identity tests.
-- [ ] M4: integration seam + cloudbuild flag + import probe + `backend/CLAUDE.md` + full backend suite green.
+- [x] (2026-07-05) M1: pure module `session_shape.py` (age-only key + 3 arc lines + bounded strings).
+- [x] (2026-07-05) M2: plan threading (`PromptPlan.session_shaped`, compile param, `sessionShape` preview key).
+- [x] (2026-07-05) M3: renderer + resolver (stance `session_shape_lines` param + `shape_block`, template identity-checked close swap).
+- [x] (2026-07-05) M4: `session_shape_enabled()` + resolve threading + cloudbuild ('0') + import probe + `backend/CLAUDE.md`; 19 new tests; full suite 1816 OK / 15 skipped (baseline 1797 + 19).
 - [ ] M5: exit gate — codex whole-branch review + adjudication, merge to main, push.
 - [ ] M6: deploy inert (REPLACE audit) → flip → prod 200 (/ and /ko/) → durability default '1' + LIMITATIONS entry + roadmap row + spec/execplan retrospectives.
 
@@ -57,7 +57,8 @@ lines), and after deploy by the flag being live in Cloud Run env.
   `estimated_speaking_time_seconds` roll per turn in
   `backend/services/practice_analytics.py::apply_learning_event_to_session`), so the
   12-16-turn anchor is checkable against real KR sessions later with a query, zero new code.
-(Add implementation-time observations here as they occur.)
+- Observation: one test-authoring slip, no code surprises — the byte-identity loop initially compared a D1-gated adult against the NO-gate base, which legitimately differs via D1's recast-first floor; the correct D6 assertion is flag-on vs flag-off with the SAME gate (now `test_gated_adult_render_unchanged_by_the_flag`). Every seam behaved exactly as mapped; the full suite passed on the first post-M4 run.
+  Evidence: Ran 1816 tests ... OK (skipped=15).
 
 ## Decision Log
 

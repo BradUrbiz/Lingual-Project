@@ -50,6 +50,10 @@ def render_assignment_prompt(
     persisted ``scripted_practice`` row renders the default task template, so
     flipping the flag back off is a real rollback lever for the template, not
     just a creation gate.
+
+    ``plan.session_shaped`` (young-learner D6) adds the three session-arc
+    stance lines on both surfaces and swaps the default template's unbounded
+    close rule for the bounded form; False renders byte-identically to today.
     """
     base_prompt = plan.base_prompt
 
@@ -86,6 +90,14 @@ def render_assignment_prompt(
         from backend.services.pedagogy.task_posture import task_posture_lines
         posture_lines = task_posture_lines()
 
+    # D6 session shape: surface-independent like D2 (attention span is not an
+    # ASR phenomenon; typed sessions drag too). The compiler already ANDed the
+    # flag with the age-only shape key into plan.session_shaped.
+    shape_lines: list[str] = []
+    if plan.session_shaped:
+        from backend.services.pedagogy.session_shape import session_shape_lines
+        shape_lines = session_shape_lines()
+
     # The one behaviour win: target-type-aware correction routing.
     stance = _build_tutor_stance(
         plan.feedback_policy,
@@ -97,6 +109,7 @@ def render_assignment_prompt(
         proficiency_gate=plan.proficiency_gate,
         asr_stance_lines=asr_lines,
         task_posture_lines=posture_lines,
+        session_shape_lines=shape_lines,
         complexity_capped=plan.complexity_capped,
     )
 
@@ -111,6 +124,9 @@ def render_assignment_prompt(
         curriculum=curriculum,
         pedagogy=pedagogy,
         mapping=mapping,
+        # D6: swaps the default rule's unbounded close phase for the bounded
+        # form when the learner is session-shaped (no-op for named rules).
+        session_shaped=plan.session_shaped,
     ).strip()
 
     recycling_block = ""

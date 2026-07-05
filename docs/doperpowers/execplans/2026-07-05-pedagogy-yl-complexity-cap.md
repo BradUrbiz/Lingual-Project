@@ -19,9 +19,9 @@ A "capped" learner is: proficiency-gated by the existing D1 gate (assessed Novic
 ## Progress
 
 - [x] (2026-07-05) Design approved (approach 1), spec committed at 054288b.
-- [ ] Milestone 1: pure layer — `age_years` on `ProficiencyGate` + new `task_posture.py` + unit tests.
-- [ ] Milestone 2: threading — flag helper, `compile_prompt_plan`/`PromptPlan`, renderer/stance, preview + equality and capped-render tests.
-- [ ] Milestone 3: wiring + full validation — cloudbuild substitution, import-boundary probe, `backend/CLAUDE.md`, full backend suite green.
+- [x] (2026-07-05) Milestone 1: pure layer — worktree commit 5756941; 14 pure tests OK; D1's 19 tests pass unmodified (compare=False held).
+- [x] (2026-07-05) Milestone 2: threading — worktree commit 23d0dcb; 23/23 D2 tests OK; 88 neighbor tests (D1/D4/s1/scripted) OK.
+- [x] (2026-07-05) Milestone 3: wiring — worktree commit 07cadaa; full backend suite 1797 OK / 15 skipped (baseline 1774 + 23 new).
 - [ ] Milestone 4: ship — third-person review, merge, push, REPLACE-safety audit, deploy inert, flip flag, durability commit, roadmap/LIMITATIONS/spec-retrospective updates.
 
 ## Surprises & Discoveries
@@ -29,6 +29,9 @@ A "capped" learner is: proficiency-gated by the existing D1 gate (assessed Novic
 - Observation: populating `age_years` on every branch of `compute_proficiency_gate` would have broken four existing D1 equality assertions (they compare against positionally-constructed `ProficiencyGate` values, e.g. `test_assessment_beats_age_proxy` in `backend/tests/test_pedagogy_proficiency_gate.py:97`).
   Evidence: `ProficiencyGate(False, "established", "assessment")` would no longer equal a computed gate carrying `age_years=8` if the field participated in `__eq__`.
   Resolution: declare the field `field(default=None, compare=False)` — see Decision Log.
+- Observation: codex review (gpt-5.5 high) returned ONE major finding — the `taskPosture` preview key never renders anywhere live, because the teacher plan-preview route (`curriculum_admin.py:1087`) serializes the student-agnostic BASE plan and the session-create snapshot (`curriculum_admin.py:216`) extracts only `recycling`.
+  Evidence: `grep -rn serialize_plan_preview backend/ main.py` → exactly those two non-test call sites.
+  Resolution: adjudicated as a recorded cross-slice posture, not a D2 regression — D1's `proficiencyGated` key has been equally dormant since it shipped and went through its own review; an assignment-level preview cannot honestly show one student's gate. Documented in spec v2 (worktree commit faf38d1) + deferred-scope list; LIMITATIONS entry at cutover. All other codex checks (byte-identity, key logic, singleton safety, pressure-cap layer, two-flag invariant, import cycles) came back clean.
 
 ## Decision Log
 
@@ -41,6 +44,9 @@ A "capped" learner is: proficiency-gated by the existing D1 gate (assessed Novic
 - Decision: implement directly in a worktree (no parallel subagent fleet), then a third-person codex review before merge.
   Rationale: single-layer backend slice (~1 new module + threading + tests); the D3/D4 slice used parallel agents because it spanned backend+frontend+migration. Review rigor is kept (codex gpt-5.5 high per repo convention).
   Date/Author: 2026-07-05 / Claude (plan authoring).
+- Decision: accept the codex major finding (dormant preview key) with documentation instead of building a per-student preview surface in this slice.
+  Rationale: matching D1's shipped posture; a per-student preview is new API surface the approved design explicitly deferred (teacher-visibility knob family). The key is correct and activates the moment such a surface exists.
+  Date/Author: 2026-07-05 / Claude (post-review adjudication).
 - Decision: same-day cutover after inert deploy (flip to '1' + cloudbuild default '1').
   Rationale: matches the revealed rollout pattern of D1 (rev 00100) and D3/D4 (rev 00102) — build inert, verify, flip promptly; behavioral burn-in rides Korean-bed voice dogfooding either way. Rollback is one `--update-env-vars` flip.
   Date/Author: 2026-07-05 / Claude (plan authoring).

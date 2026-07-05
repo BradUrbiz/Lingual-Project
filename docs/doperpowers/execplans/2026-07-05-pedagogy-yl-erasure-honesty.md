@@ -41,10 +41,10 @@ debrief (caveat line present) and by running the eval and reading its scored rep
 
 - [x] (2026-07-05) Design approved by the human (approach C: caveats + prod meter + TTS eval); spec committed `dc630e1`.
 - [x] (2026-07-05) All code seams read and embedded below (debrief builders, realized-preview mount, event derivation provenance, harness `--turns` mechanism, PG `learning_events` columns).
-- [ ] M1: pure module `erasure_meter.py` + meter unit tests.
-- [ ] M2: debrief caveat threading (pure builders + both routes + `erasure_honesty_enabled()` reader) + tests.
-- [ ] M3: realized-preview mount + route tests + cloudbuild flag `'0'` + import probe + `backend/CLAUDE.md`.
-- [ ] M4: offline eval tooling — `battery.json` (24 items) + `scripts/score_erasure_eval.py` (pure scorer, `--emit-turns` mode) + scorer unit tests + harness README note.
+- [x] (2026-07-05) M1: pure module `erasure_meter.py` + 13 meter unit tests (commit 6bcd133).
+- [x] (2026-07-05) M2: debrief caveat threading (pure builders + both routes + `erasure_honesty_enabled()` reader) + builder/route tests (commit 6bcd133).
+- [x] (2026-07-05) M3: realized-preview mount + route tests (mirroring VoiceFidelityRouteTests) + cloudbuild flag `'0'` + import probe + `backend/CLAUDE.md` (commit 6bcd133).
+- [x] (2026-07-05) M4: offline eval tooling — `battery.json` (24 items, validated by test) + `scripts/score_erasure_eval.py` (pure scorer + `--emit-turns`) + 7 scorer tests + harness README section (commit ef5087a). Full suite in-worktree: 1848 OK / 15 skipped (baseline 1816 + 32 new).
 - [ ] M5: full suite (baseline 1816 + new); third-person whole-branch review (codex; Opus 4.8 high fallback); adjudicate; merge to main; push.
 - [ ] M6: REPLACE audit → deploy inert → flip flag → runtime-verify caveat (+ meter if the alignment-view rider can be enabled) → live TTS eval on the KR bed → score → record numbers in spec/roadmap/LIMITATIONS (ddd) → cloudbuild default `'1'`.
 

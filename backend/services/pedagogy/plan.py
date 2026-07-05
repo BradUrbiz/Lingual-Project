@@ -29,8 +29,9 @@ from backend.services.pedagogy.policies import (
 )
 from backend.services.pedagogy.proficiency_gate import ProficiencyGate
 from backend.services.pedagogy.routing import feedback_route_for
-# Aliased: the module-level predicate would otherwise collide with the
-# PromptPlan.complexity_capped field name at call sites below.
+# Aliased: the module-level predicates would otherwise collide with the
+# PromptPlan.complexity_capped / .session_shaped field names at call sites below.
+from backend.services.pedagogy.session_shape import session_shaped as _session_shaped
 from backend.services.pedagogy.task_posture import complexity_capped as _complexity_capped
 
 # Pedagogy guarantees a teacher turns OFF by choosing raw tutor mode
@@ -70,6 +71,7 @@ class PromptPlan:
     affect: AffectState | None = None  # S4.1 readiness override (None in raw mode / when off)
     proficiency_gate: ProficiencyGate | None = None  # YL D1 recast-first floor (None when off)
     complexity_capped: bool = False  # YL D2 coordination cap (flag AND key; False when off)
+    session_shaped: bool = False  # YL D6 session arc (flag AND age-only key; False when off)
 
 
 def _clean_string_list(value: Any) -> list[str]:
@@ -108,6 +110,7 @@ def compile_prompt_plan(
     proficiency_gate: ProficiencyGate | None = None,
     scripted_tasks: bool = False,
     complexity_cap: bool = False,
+    session_shape: bool = False,
 ) -> PromptPlan:
     """Compile a resolved assignment ``bootstrap`` into a :class:`PromptPlan`.
 
@@ -194,6 +197,9 @@ def compile_prompt_plan(
         # early return above keeps the default False — raw mode bypasses the
         # engine entirely.
         complexity_capped=bool(complexity_cap) and _complexity_capped(proficiency_gate),
+        # D6: flag AND the age-only shape key (no proficiency arm — an
+        # assessed-novice adult is NOT shaped). Raw mode stays False above.
+        session_shaped=bool(session_shape) and _session_shaped(proficiency_gate),
     )
 
 
@@ -238,6 +244,10 @@ def serialize_plan_preview(plan: PromptPlan) -> dict[str, Any]:
             "complexityCapped": True,
             "source": "proficiency" if plan.proficiency_gate.gated else "age",
         }
+    if plan.session_shaped:
+        # L8 honesty (D6): the session arc was bounded. Source is always "age"
+        # (the key has no proficiency arm). Dormant today — see LIMITATIONS (bbb).
+        preview["sessionShape"] = {"shaped": True, "source": "age"}
     if plan.coverage_state is not None and not plan.coverage_state.is_empty():
         cs = plan.coverage_state
         preview["recycling"] = {

@@ -24,6 +24,16 @@ _CAVEATS = [
     "Help requests are shown as usage counts, not as evidence the learner produced the form.",
 ]
 
+# Young-learner D5 (YL29): the voice STT is LM-smoothed and silently erases a
+# large fraction of true learner errors from transcripts, so "no error detected"
+# in spoken practice is weak evidence. Appended when the erasure-honesty flag is
+# on (the flag is read in the route layer; this module stays env-free).
+_ERASURE_CAVEAT = (
+    "Voice transcripts come from speech recognition, which often silently "
+    "'corrects' real learner errors - especially for young speakers. Low error "
+    "counts in spoken practice are weak evidence of accuracy."
+)
+
 
 def _d(value: Any) -> dict:
     return value if isinstance(value, dict) else {}
@@ -151,7 +161,7 @@ def _suggested_next(coverage: dict, repeated_errors: list[dict], coach_review: d
     return deduped[:MAX_SUGGESTIONS]
 
 
-def build_session_debrief(session_record: Any) -> dict:
+def build_session_debrief(session_record: Any, *, erasure_caveat: bool = False) -> dict:
     """Project a practice_session record into a read-only teacher debrief dict.
 
     Total / no-raise: any malformed input degrades to empty sections; ``caveats``
@@ -164,6 +174,10 @@ def build_session_debrief(session_record: Any) -> dict:
     coverage = _coverage(analysis_state, summary)
     repeated_errors = _repeated_errors(summary)
     coach_review = _coach_review(analysis_state)
+
+    caveats = list(_CAVEATS)
+    if erasure_caveat:
+        caveats.append(_ERASURE_CAVEAT)
 
     return {
         "sessionId": record.get("id"),
@@ -179,5 +193,5 @@ def build_session_debrief(session_record: Any) -> dict:
         "helpUsage": _help_usage(analysis_state),
         "affect": _affect(analysis_state),
         "suggestedNext": _suggested_next(coverage, repeated_errors, coach_review),
-        "caveats": list(_CAVEATS),
+        "caveats": caveats,
     }

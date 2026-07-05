@@ -189,6 +189,18 @@ def voice_fidelity_enabled() -> bool:
     return os.environ.get("PEDAGOGY_ENGINE_VOICE_FIDELITY", "").strip().lower() in _TRUTHY
 
 
+def erasure_honesty_enabled() -> bool:
+    """Young-learner D5 - erasure-aware feedback honesty (default off).
+
+    Reads PEDAGOGY_ENGINE_ERASURE_HONESTY. Gates (1) the ASR-erasure caveat line
+    appended to the session + assignment debriefs and (2) the erasureMeter block
+    in the plan-preview realized view (blind-recast rate by modality; rides the
+    alignment view like voiceFidelity). Read-only/additive - no live-path
+    effect; the offline TTS erasure eval is unflagged tooling. Spec:
+    docs/superpowers/specs/2026-07-05-pedagogy-yl-erasure-honesty-design.md."""
+    return os.environ.get("PEDAGOGY_ENGINE_ERASURE_HONESTY", "").strip().lower() in _TRUTHY
+
+
 def resolve_assignment_system_prompt(
     bootstrap: dict[str, Any],
     *,

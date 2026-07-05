@@ -105,6 +105,15 @@ functions, no DB/OpenAI imports (invariant 7a).
 `source` is `"proficiency"` when `gate.gated`, else `"age"`. The raw age value
 is never serialized. Preview shape is unchanged when not capped (D1 precedent).
 
+Honesty about the honesty key (codex review, adjudicated): today NO live
+surface renders it. The teacher plan-preview route serves the student-agnostic
+BASE plan (no gate can exist there — an assignment has many students), and the
+session-create snapshot extracts only `recycling`. D1's `proficiencyGated` key
+has been equally dormant since it shipped — both keys activate the moment a
+per-student preview surface exists, which is deferred scope (below). Recorded
+in LIMITATIONS at cutover so nobody reads the preview as showing per-student
+gating.
+
 ## Acceptance (observable behavior)
 
 - Flag off (or `PROFICIENCY_GATE=0`, or gate `None`, or adult-established
@@ -161,7 +170,9 @@ frontend change anywhere in this slice.
   there; lines are compatible).
 - **Deferred, recorded:** S5 director runtime turbulence detection; threading
   the cap into S3.2 chip prompts / S3.3 thresholds; a teacher-visible
-  class-level knob; template variants (approach 3).
+  class-level knob; a per-student plan-preview surface (would activate the
+  dormant D1+D2 honesty keys — codex-review adjudication); template variants
+  (approach 3).
 
 ## Surprises & Discoveries
 
@@ -180,3 +191,8 @@ Pending — written at finish.
 ## Revision Notes
 
 - v1 2026-07-05 — initial spec from the approved design (approach 1).
+- v2 2026-07-05 — post-review: documented that the `taskPosture` preview key
+  (like D1's `proficiencyGated`) is dormant today — the assignment-level
+  teacher preview is student-agnostic; per-student preview recorded as
+  deferred scope (codex major finding, adjudicated as recorded cross-slice
+  posture, not a D2 regression).

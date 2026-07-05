@@ -68,6 +68,8 @@ def load_battery(path: str) -> list[dict]:
         seen_ids.add(item_id)
         if not text or not isinstance(must, list) or not must:
             raise ValueError(f"battery item {item_id}: text and mustContain are required")
+        if not item.get("category"):
+            raise ValueError(f"battery item {item_id}: category is required")
         norm_text = _normalize(text)
         for probe in must:
             if _normalize(probe) not in norm_text:

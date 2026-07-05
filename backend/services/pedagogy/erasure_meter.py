@@ -61,6 +61,8 @@ def build_erasure_meter(events: list[dict], *, window: int = 2) -> dict[str, Any
             continue
         event_type = event.get("event_type")
         session_id = event.get("session_id")
+        if session_id is not None and not isinstance(session_id, str):
+            continue  # totality: session_id is str|None in production; junk must not raise
         payload = event.get("payload")
         if not isinstance(payload, dict):
             payload = {}

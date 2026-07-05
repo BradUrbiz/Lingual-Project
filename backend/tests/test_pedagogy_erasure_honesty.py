@@ -110,6 +110,8 @@ class BuildErasureMeterTestCase(unittest.TestCase):
     def test_total_on_junk(self):
         junk = [None, "junk", 7, {"event_type": "feedback.recast", "turn_index": True},
                 {"event_type": "student.turn", "turn_index": 0, "payload": "junk"},
+                {"event_type": "student.turn", "turn_index": 0, "session_id": ["x"],
+                 "payload": {"source": "realtime"}},
                 {"event_type": "feedback.recast"}]
         out = build_erasure_meter(junk)  # type: ignore[arg-type]
         self.assertEqual(out["recasts"]["voice"]["total"], 0)

@@ -362,10 +362,10 @@ substitutions:
   # specs/2026-07-05-pedagogy-yl-complexity-cap-design.md, YL19/YL20/YL21). Gates
   # the coordination-cap/scaffold-fallback stance lines + the follow-up-pressure
   # form cap for capped learners (D1-gated OR profile age<=12), both surfaces.
-  # Two-flag invariant: inert without PEDAGOGY_ENGINE_PROFICIENCY_GATE=1. Ship
-  # inert at '0'; cutover flips to '1' for durability.
-  # Rollback: --update-env-vars PEDAGOGY_ENGINE_COMPLEXITY_CAP=0.
-  _PEDAGOGY_ENGINE_COMPLEXITY_CAP: '0'
+  # Two-flag invariant: inert without PEDAGOGY_ENGINE_PROFICIENCY_GATE=1.
+  # CUT OVER: flipped live on rev 00104 (2026-07-05); default bumped 0->1 for
+  # durability. Rollback: --update-env-vars PEDAGOGY_ENGINE_COMPLEXITY_CAP=0.
+  _PEDAGOGY_ENGINE_COMPLEXITY_CAP: '1'
   _REALTIME_SPECULATIVE_RESPONSE: '0'
 
 # Store images in Artifact Registry

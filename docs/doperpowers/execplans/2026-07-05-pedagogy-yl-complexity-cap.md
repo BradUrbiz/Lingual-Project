@@ -22,7 +22,7 @@ A "capped" learner is: proficiency-gated by the existing D1 gate (assessed Novic
 - [x] (2026-07-05) Milestone 1: pure layer — worktree commit 5756941; 14 pure tests OK; D1's 19 tests pass unmodified (compare=False held).
 - [x] (2026-07-05) Milestone 2: threading — worktree commit 23d0dcb; 23/23 D2 tests OK; 88 neighbor tests (D1/D4/s1/scripted) OK.
 - [x] (2026-07-05) Milestone 3: wiring — worktree commit 07cadaa; full backend suite 1797 OK / 15 skipped (baseline 1774 + 23 new).
-- [ ] Milestone 4: ship — third-person review, merge, push, REPLACE-safety audit, deploy inert, flip flag, durability commit, roadmap/LIMITATIONS/spec-retrospective updates.
+- [x] (2026-07-05) Milestone 4: shipped — codex review (1 finding, adjudicated + documented, spec v2 faf38d1); merged + pushed through a3af839; REPLACE audit zero mismatches; deployed inert rev `lingual-app-00103-t6q` (build 5m18s, image a3af839, in-build tests green); flipped rev `lingual-app-00104-rd6` (`PEDAGOGY_ENGINE_COMPLEXITY_CAP=1` verified live, `/` + `/ko/` 200); durability + docs commit (cloudbuild `'1'`, LIMITATIONS (bbb), roadmap D2 row, spec Outcomes).
 
 ## Surprises & Discoveries
 
@@ -53,7 +53,7 @@ A "capped" learner is: proficiency-gated by the existing D1 gate (assessed Novic
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Delivered same-day against the original purpose: capped learners' prompts now carry the YL19 coordination cap and YL20/YL21 turbulence fallback, the pressure FORM caps at balanced, and everything is byte-identical off — proven by 1797 green backend tests including D1's 19 unmodified. The ExecPlan track fit this slice well: the design/spec phase had already exhausted the human-judgment space, so execution ran gate-free from worktree to prod flip (rev 00103 inert → rev 00104 live) in one session with one review round. Gaps remaining, all recorded: the preview honesty key is dormant pending a per-student preview surface (LIMITATIONS bbb, shared with D1); turbulence is prompt-encoded, not runtime-detected (S5-director follow-up seam); behavioral burn-in rides KR voice dogfooding. Lessons: (1) `field(compare=False)` is the right tool when a frozen dataclass gains carried evidence that must not change identity semantics — it turned a four-test breakage into zero edits; (2) the load-bearing design fact (the `high`-pressure phrase IS the YL19 demand) came from reading the stance builder, not the research — evidence-to-code mapping requires both reads; (3) a review finding can be true and still not be a defect of the slice — adjudicating against sibling-slice precedent (D1's identical dormancy) and documenting beats reflexively expanding scope.
 
 ## Context and Orientation
 

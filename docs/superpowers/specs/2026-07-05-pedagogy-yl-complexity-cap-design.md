@@ -1,7 +1,8 @@
 # Young-Learner D2 — Task-Complexity Cap + 8-10 Turbulence Fallback
 
-Status: DESIGN APPROVED 2026-07-05 (human picked approach 1) — build behind
-`PEDAGOGY_ENGINE_COMPLEXITY_CAP`, default `'0'`, byte-identical off
+Status: LIVE — CUT OVER 2026-07-05 (`PEDAGOGY_ENGINE_COMPLEXITY_CAP=1`, rev
+`lingual-app-00104-rd6`, cloudbuild default `'1'`; deployed inert on rev 00103
+then flipped)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL19 / YL20 / YL21 / YL25
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D2
 Roadmap: `docs/Pedagogy Research/young-learners/KOREA_ENTRY_ROADMAP.md`
@@ -186,7 +187,22 @@ frontend change anywhere in this slice.
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped same-day (2026-07-05), single-session direct implementation (no
+subagent fleet — single-layer backend slice) via the ExecPlan track
+(`docs/doperpowers/execplans/2026-07-05-pedagogy-yl-complexity-cap.md`).
+4 worktree commits; 23 new tests; full backend suite 1797 OK / 15 skipped;
+D1's 19 tests passed UNMODIFIED — the `field(compare=False)` choice made the
+spec's compatibility promise literally true. Codex (gpt-5.5 high) review: one
+major finding (the preview honesty key renders nowhere live — the teacher
+plan-preview is student-agnostic), adjudicated as D1's identical shipped
+posture and recorded in v2 + LIMITATIONS (bbb) rather than expanding scope;
+all other invariants (byte-identity, key logic, singleton safety, pressure-cap
+layer, two-flag inertness) verified clean. Deployed inert rev 00103 (REPLACE
+audit: zero mismatches) → flipped rev 00104 → prod healthy (`/` and `/ko/`
+200). Gated behavior is prompt-internal; behavioral burn-in rides KR voice
+dogfooding alongside D1/D4. Lesson: the "cap" was only real because code
+reading found the `high`-pressure phrase IS the YL19 demand — evidence-to-code
+mapping needs the code read, not just the research read.
 
 ## Revision Notes
 

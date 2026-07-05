@@ -19,7 +19,7 @@ Owner: Product + Engineering
 | # | Item | Status |
 |---|---|---|
 | D1 | Proficiency-gated feedback direction (recast-first below the floor; YL12) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00100-mwn`, `PEDAGOGY_ENGINE_PROFICIENCY_GATE=1`, cloudbuild default `'1'`). Pure `pedagogy/proficiency_gate.py` + reader `practice_analytics.compute_student_proficiency_gate` + route/stance threading; 1725 backend tests OK. Gated behavior is prompt-internal (not headlessly observable) — unit-proven; burn-in via KR voice dogfooding. Rollback `--update-env-vars PEDAGOGY_ENGINE_PROFICIENCY_GATE=0`. |
-| D2 | Task-complexity cap + 8-10 turbulence scaffold fallback | [ ] |
+| D2 | Task-complexity cap + 8-10 turbulence scaffold fallback | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00104-rd6`, `PEDAGOGY_ENGINE_COMPLEXITY_CAP=1`, cloudbuild default `'1'`). Pure `pedagogy/task_posture.py`; cap key = D1-gated OR profile age≤12 (`ProficiencyGate.age_years`, compare=False evidence field — catches assessed non-novice children per YL19; zero extra reads); coordination-cap + turbulence-fallback stance lines both surfaces + `follow_up_pressure` 'high'→'balanced' form cap; 1797 backend tests OK; codex-reviewed (one finding adjudicated: preview honesty key dormant, same as D1). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-complexity-cap-design.md`. See LIMITATIONS (bbb). |
 | D3 | Scripted-read / repeat-after task family (ASR reliability lever) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00102-vbl`, `PEDAGOGY_ENGINE_SCRIPTED_TASKS=1`, cloudbuild default `'1'`, Alembic 0004 on prod). Fifth `task_type` + the builder's first practice-format radio (manual/source flows; Canvas v1-excluded); target expressions are the script; prod-verified end-to-end (create → PG CHECK → plan-preview `scripted_practice`). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-asr-posture-scripted-family-design.md`. See LIMITATIONS (zz). |
 | D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | **LIVE — CUT OVER 2026-07-05** (same rev, `PEDAGOGY_ENGINE_ASR_POSTURE=1`, cloudbuild default `'1'`). Invariant-4 baseline line in ALL voice prompts (first live implementation) + gated YL34 retry posture + promote-back +1 + chip caution (rides the D1 gate; zero extra prompt-path reads). Prompt-internal — burn-in via KR voice dogfood. See LIMITATIONS (aaa). |
 | D5 | Erasure-aware feedback honesty (whisper LM-erasure; debrief/analytics caveats + measure our erasure rate) | [ ] |
@@ -58,6 +58,6 @@ Owner: Product + Engineering
 ## Next after D1 cutover
 
 Order by leverage per ENGINE_DELTA: ~~D4+D3 (ASR posture + scripted family — the child-voice
-reliability pair)~~ **DONE 2026-07-05**, then D6 (session shape), D2 (task caps), D5 (erasure
-measurement feeds the 4-6 feasibility decision), D7 (product audit). Add a LIMITATIONS entry
-at each cutover.
+reliability pair)~~ **DONE 2026-07-05**, ~~D2 (task caps)~~ **DONE 2026-07-05** (pulled ahead
+of D6 by human decision), then D6 (session shape), D5 (erasure measurement feeds the 4-6
+feasibility decision), D7 (product audit). Add a LIMITATIONS entry at each cutover.

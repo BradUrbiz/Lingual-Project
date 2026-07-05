@@ -23,7 +23,7 @@ outside its try, fail-open to ``None`` = ungated).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 # Novice Low/Mid/High on the 0-10 ACTFL stage scale (scoring.ACTFL_LEVEL_DESCRIPTIONS).
@@ -41,6 +41,11 @@ class ProficiencyGate:
     gated: bool
     tier: str  # "novice" | "established" | "unknown"
     source: str  # "assessment" | "age_proxy" | "none"
+    # Carried evidence for the D2 complexity-cap key (task_posture.py): task
+    # complexity is age-gated (YL19) even when feedback direction is not, so
+    # the profile age rides every branch. compare=False on purpose — equality
+    # means "same verdict" (gated/tier/source), not "same evidence".
+    age_years: int | None = field(default=None, compare=False)
 
 
 UNGATED = ProficiencyGate(gated=False, tier="unknown", source="none")
@@ -66,12 +71,22 @@ def compute_proficiency_gate(profile_context: Any) -> ProficiencyGate:
     results = profile.get("results")
     results = results if isinstance(results, dict) else {}
 
+    # Parsed once up front and carried on every branch (D2 evidence field);
+    # non-positive ages are noise, not evidence.
+    age = _as_int(profile.get("age"))
+    if age is not None and age <= 0:
+        age = None
+
     if results:
         level = results.get("proficiency_level") or results.get("actfl_level")
         if isinstance(level, str) and level.strip():
             if level.strip().lower().startswith("novice"):
-                return ProficiencyGate(gated=True, tier="novice", source="assessment")
-            return ProficiencyGate(gated=False, tier="established", source="assessment")
+                return ProficiencyGate(
+                    gated=True, tier="novice", source="assessment", age_years=age
+                )
+            return ProficiencyGate(
+                gated=False, tier="established", source="assessment", age_years=age
+            )
 
         stage = _as_int(results.get("global_stage"))
         if stage is not None:
@@ -88,13 +103,20 @@ def compute_proficiency_gate(profile_context: Any) -> ProficiencyGate:
                 band_scale = 5 if max_band <= 5 and stage <= 5 else 10
             ceiling = NOVICE_MAX_STAGE_LEGACY_5 if band_scale <= 5 else NOVICE_MAX_STAGE
             if stage <= ceiling:
-                return ProficiencyGate(gated=True, tier="novice", source="assessment")
-            return ProficiencyGate(gated=False, tier="established", source="assessment")
+                return ProficiencyGate(
+                    gated=True, tier="novice", source="assessment", age_years=age
+                )
+            return ProficiencyGate(
+                gated=False, tier="established", source="assessment", age_years=age
+            )
 
-    age = _as_int(profile.get("age"))
-    if age is not None and 0 < age <= AGE_PROXY_MAX_AGE:
-        return ProficiencyGate(gated=True, tier="novice", source="age_proxy")
+    if age is not None and age <= AGE_PROXY_MAX_AGE:
+        return ProficiencyGate(gated=True, tier="novice", source="age_proxy", age_years=age)
 
+    if age is not None:
+        # Over-age, no assessment: same UNGATED verdict (compare=False keeps
+        # equality), but the age evidence still rides for D2's key.
+        return ProficiencyGate(gated=False, tier="unknown", source="none", age_years=age)
     return UNGATED
 
 

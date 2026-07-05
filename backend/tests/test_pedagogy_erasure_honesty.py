@@ -143,5 +143,108 @@ class DebriefCaveatTestCase(unittest.TestCase):
         self.assertIn("session(s)", caveats[-1])  # aggregate-count line stays last
 
 
+class ScoreErasureEvalTestCase(unittest.TestCase):
+    """Offline eval scorer: classification, alignment, detection cross-check."""
+
+    BATTERY = [
+        {"id": "a1", "category": "past_marker", "text": "Yesterday I go to the park.",
+         "mustContain": ["yesterday i go"], "mustNotContain": ["i went"]},
+        {"id": "b1", "category": "agreement", "text": "She have a little dog.",
+         "mustContain": ["she have"], "mustNotContain": ["she has"]},
+        {"id": "c1", "category": "third_person", "text": "My brother play soccer every day.",
+         "mustContain": ["brother play "], "mustNotContain": ["brother plays"]},
+        {"id": "d1", "category": "article", "text": "I have dog and cat at home.",
+         "mustContain": ["have dog"], "mustNotContain": ["have a dog"]},
+    ]
+
+    @staticmethod
+    def _voice(turn_index, content):
+        return {"event_type": "student.turn", "turn_index": turn_index,
+                "payload": {"content": content, "source": "realtime"}}
+
+    def test_classification_and_detection(self):
+        from scripts.score_erasure_eval import score
+        events = [
+            self._voice(0, "Yesterday I go to the park."),          # preserved + rule match
+            {"event_type": "metric.error_detected", "turn_index": 0,
+             "payload": {"errorId": "en.simple_past_mismatch"}},     # ... and detection fired
+            self._voice(2, "She has a little dog."),                 # erased (corrected form)
+            self._voice(4, "Something completely different happened."),  # diverged
+            self._voice(6, "I have a dog and a cat at home."),       # erased (article added)
+        ]
+        report = score(self.BATTERY, events)
+        by_id = {item["id"]: item["status"] for item in report["items"]}
+        self.assertEqual(by_id, {"a1": "preserved", "b1": "erased",
+                                 "c1": "diverged", "d1": "erased"})
+        self.assertEqual(report["counts"], {"preserved": 1, "erased": 2,
+                                            "diverged": 1, "dropped": 0})
+        self.assertEqual(report["preservationRate"], 0.25)
+        self.assertEqual(report["detection"]["ruleMatchedItems"], ["a1"])
+        self.assertEqual(report["detection"]["firedErrorDetected"], ["a1"])
+        self.assertEqual(report["meter"]["window"], 2)
+
+    def test_strict_order_alignment_when_counts_match(self):
+        from scripts.score_erasure_eval import score
+        events = [
+            self._voice(0, "Yesterday I go to the park."),
+            self._voice(2, "She have a little dog."),
+            self._voice(4, "My brother play soccer every day."),
+            self._voice(6, "I have dog and cat at home."),
+        ]
+        report = score(self.BATTERY, events)
+        self.assertEqual(report["counts"]["preserved"], 4)
+        self.assertEqual(report["preservationRate"], 1.0)
+
+    def test_similarity_alignment_when_turns_merged(self):
+        # 3 turns for 4 items: greedy similarity aligns what it can; the item
+        # whose utterance never appears is dropped, not misaligned in cascade.
+        from scripts.score_erasure_eval import score
+        events = [
+            self._voice(0, "Yesterday I go to the park."),
+            self._voice(2, "My brother play soccer every day."),
+            self._voice(4, "I have dog and cat at home."),
+        ]
+        report = score(self.BATTERY, events)
+        by_id = {item["id"]: item["status"] for item in report["items"]}
+        self.assertEqual(by_id["a1"], "preserved")
+        self.assertEqual(by_id["c1"], "preserved")
+        self.assertEqual(by_id["d1"], "preserved")
+        self.assertEqual(by_id["b1"], "dropped")
+
+    def test_word_boundary_padding(self):
+        # "eated" must not satisfy a mustNotContain probe "ate ".
+        from scripts.score_erasure_eval import score
+        battery = [{"id": "e1", "category": "irregular_past",
+                    "text": "I eated pizza for lunch.",
+                    "mustContain": ["eated"], "mustNotContain": ["ate "]}]
+        preserved = score(battery, [self._voice(0, "I eated pizza for lunch.")])
+        self.assertEqual(preserved["items"][0]["status"], "preserved")
+        erased = score(battery, [self._voice(0, "I ate pizza for lunch.")])
+        self.assertEqual(erased["items"][0]["status"], "erased")
+
+    def test_emit_turns_matches_battery_order(self):
+        from scripts.score_erasure_eval import emit_turns
+        self.assertEqual(emit_turns(self.BATTERY),
+                         [item["text"] for item in self.BATTERY])
+
+    def test_battery_validation(self):
+        import json
+        import tempfile
+
+        from scripts.score_erasure_eval import load_battery
+        bad = [{"id": "x1", "category": "c", "text": "She has a dog.",
+                "mustContain": ["she have"], "mustNotContain": []}]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+            json.dump(bad, handle)
+            path = handle.name
+        with self.assertRaises(ValueError):
+            load_battery(path)
+
+    def test_shipped_battery_is_valid(self):
+        from scripts.score_erasure_eval import load_battery
+        battery = load_battery("e2e/voice-harness/erasure/battery.json")
+        self.assertEqual(len(battery), 24)
+
+
 if __name__ == "__main__":
     unittest.main()

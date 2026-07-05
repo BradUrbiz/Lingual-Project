@@ -121,3 +121,23 @@ replied "Claro, ¿algo más que te gustaría? Quizá una galleta…".
   lets you observe behavior.
 - **Each live run spends** a Realtime session (per-minute) + TTS calls. Fine for
   manual QA; not for high-volume CI.
+
+## Erasure eval (young-learner D5)
+
+`erasure/battery.json` holds 24 known-error English utterances. Speaking them
+into the live tutor and diffing the persisted transcripts measures how many
+learner errors the STT's language model silently "corrects" away (the YL29
+erasure effect) on the exact production path. Run against an ENGLISH-target
+assignment (the whisper language hint and the error rules must be English).
+
+```bash
+# from the repo root: emit the battery as a turns file
+python3 scripts/score_erasure_eval.py --battery e2e/voice-harness/erasure/battery.json --emit-turns > e2e/voice-harness/erasure/turns.txt
+
+# speak it into a live voice session (navigate to the assignment, start voice)
+cd e2e/voice-harness && node harness.js --auto-login --turns=erasure/turns.txt
+
+# export the session's learning events to events.json (see the D5 execplan for
+# the SQL), then score:
+python3 scripts/score_erasure_eval.py --battery e2e/voice-harness/erasure/battery.json --events events.json
+```

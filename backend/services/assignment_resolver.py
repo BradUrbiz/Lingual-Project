@@ -1356,6 +1356,8 @@ def _build_tutor_stance(
     affect: Any = None,
     proficiency_gate: Any = None,
     asr_stance_lines: list[str] | None = None,
+    task_posture_lines: list[str] | None = None,
+    complexity_capped: bool = False,
 ) -> str:
     normalized_feedback = normalize_feedback_policy(feedback_policy)
     normalized_scaffold = normalize_scaffold_policy(scaffold_policy)
@@ -1375,6 +1377,14 @@ def _build_tutor_stance(
     min_words = normalized_output["min_student_turn_words"]
     pressure = normalized_output["follow_up_pressure"]
     allow_clarification_requests = normalized_output["allow_clarification_requests"]
+
+    if complexity_capped:
+        # D2 (YL19): the "high" press-for-comparison/justification phrasing is
+        # itself the perspective-coordination demand being capped — only the
+        # FORM is replaced, the tutor still presses for one more detail.
+        # Function-local import mirrors the affect/asr pattern below.
+        from backend.services.pedagogy.task_posture import cap_follow_up_pressure
+        pressure = cap_follow_up_pressure(pressure)
 
     if correction_light:
         feedback_line = (
@@ -1469,12 +1479,18 @@ def _build_tutor_stance(
     # this is byte-identical whenever the flag is off or on the text surface.
     asr_block = "".join(f"- {line}\n" for line in (asr_stance_lines or []))
 
+    # D2 complexity cap: pre-built coordination-cap + turbulence-fallback lines
+    # (both surfaces). Empty unless the plan was compiled capped, so this is
+    # byte-identical whenever the flag is off or the learner is uncapped.
+    posture_block = "".join(f"- {line}\n" for line in (task_posture_lines or []))
+
     return (
         "TUTOR STANCE:\n"
         f"- {feedback_line}\n"
         f"{repair_block}"
         f"{affect_block}"
         f"{asr_block}"
+        f"{posture_block}"
         f"- {scaffold_line}\n"
         f"- {modeling_line}\n"
         f"- {output_line}\n"

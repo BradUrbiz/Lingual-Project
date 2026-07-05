@@ -29,6 +29,9 @@ from backend.services.pedagogy.policies import (
 )
 from backend.services.pedagogy.proficiency_gate import ProficiencyGate
 from backend.services.pedagogy.routing import feedback_route_for
+# Aliased: the module-level predicate would otherwise collide with the
+# PromptPlan.complexity_capped field name at call sites below.
+from backend.services.pedagogy.task_posture import complexity_capped as _complexity_capped
 
 # Pedagogy guarantees a teacher turns OFF by choosing raw tutor mode
 # (custom_prompt). Surfaced in the preview so the choice is informed.
@@ -66,6 +69,7 @@ class PromptPlan:
     coverage_state: CoverageState | None = None  # S2 cross-session recycling (None in raw mode)
     affect: AffectState | None = None  # S4.1 readiness override (None in raw mode / when off)
     proficiency_gate: ProficiencyGate | None = None  # YL D1 recast-first floor (None when off)
+    complexity_capped: bool = False  # YL D2 coordination cap (flag AND key; False when off)
 
 
 def _clean_string_list(value: Any) -> list[str]:
@@ -103,6 +107,7 @@ def compile_prompt_plan(
     affect_state: AffectState | None = None,
     proficiency_gate: ProficiencyGate | None = None,
     scripted_tasks: bool = False,
+    complexity_cap: bool = False,
 ) -> PromptPlan:
     """Compile a resolved assignment ``bootstrap`` into a :class:`PromptPlan`.
 
@@ -184,6 +189,11 @@ def compile_prompt_plan(
         coverage_state=coverage_state,
         affect=affect_state,
         proficiency_gate=proficiency_gate,
+        # D2: the flag (threaded from the seam) ANDed with the pure cap key
+        # (D1-gated OR age <= 12, carried on the gate). The custom_prompt
+        # early return above keeps the default False — raw mode bypasses the
+        # engine entirely.
+        complexity_capped=bool(complexity_cap) and _complexity_capped(proficiency_gate),
     )
 
 
@@ -221,6 +231,13 @@ def serialize_plan_preview(plan: PromptPlan) -> dict[str, Any]:
         # L8 honesty: the teacher sees that routes were floored to recast-first.
         preview["correctionPosture"]["proficiencyGated"] = True
         preview["correctionPosture"]["proficiencyGateSource"] = plan.proficiency_gate.source
+    if plan.complexity_capped and plan.proficiency_gate is not None:
+        # L8 honesty (D2): coordination demands were capped. The raw age is
+        # never serialized — only which arm of the key fired.
+        preview["taskPosture"] = {
+            "complexityCapped": True,
+            "source": "proficiency" if plan.proficiency_gate.gated else "age",
+        }
     if plan.coverage_state is not None and not plan.coverage_state.is_empty():
         cs = plan.coverage_state
         preview["recycling"] = {

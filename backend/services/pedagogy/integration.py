@@ -136,6 +136,18 @@ def asr_posture_enabled() -> bool:
     return os.environ.get("PEDAGOGY_ENGINE_ASR_POSTURE", "").strip().lower() in _TRUTHY
 
 
+def complexity_cap_enabled() -> bool:
+    """Young-learner D2 — task-complexity cap + turbulence fallback (default off).
+
+    Reads PEDAGOGY_ENGINE_COMPLEXITY_CAP. Gates the coordination-cap /
+    scaffold-fallback stance lines and the follow-up-pressure form cap for
+    capped learners (both surfaces). Two-flag invariant: the cap key rides
+    the ProficiencyGate object, which only exists when
+    PEDAGOGY_ENGINE_PROFICIENCY_GATE is also on — this flag alone is inert,
+    never an error (same relationship as promote-back to coach chips)."""
+    return os.environ.get("PEDAGOGY_ENGINE_COMPLEXITY_CAP", "").strip().lower() in _TRUTHY
+
+
 def teacher_preview_enabled() -> bool:
     """L8 Teacher Preview — read-only teacher view of the compiled prompt plan.
     Default off; read-only/additive (no live-path effect)."""
@@ -196,6 +208,11 @@ def resolve_assignment_system_prompt(
     D4 (young-learner child ASR posture) computes ``asr_posture_enabled()`` and
     threads it through so the renderer can append the voice-only invariant-4 +
     YL34 stance lines; off (default) renders byte-identically to today.
+
+    D2 (young-learner complexity cap) computes ``complexity_cap_enabled()``
+    and threads it into ``compile_prompt_plan``, which ANDs it with the cap
+    key on ``proficiency_gate`` (D1-gated OR age <= 12). Off, or with no gate
+    object, rendering is byte-identical.
     """
     correction_light = promote_back_enabled() and coach_chips_enabled()
     scripted_tasks = scripted_tasks_enabled()
@@ -206,6 +223,7 @@ def resolve_assignment_system_prompt(
             affect_state=affect_state,
             proficiency_gate=proficiency_gate,
             scripted_tasks=scripted_tasks,
+            complexity_cap=complexity_cap_enabled(),
         ),
         surface,
         correction_light=correction_light,

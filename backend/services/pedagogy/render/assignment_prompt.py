@@ -78,6 +78,14 @@ def render_assignment_prompt(
             bool(plan.proficiency_gate and plan.proficiency_gate.gated), surface
         )
 
+    # D2 complexity cap: surface-independent (perspective coordination is not
+    # an ASR phenomenon, so unlike the D4 lines these apply to text too). The
+    # compiler already ANDed the flag with the cap key into plan.complexity_capped.
+    posture_lines: list[str] = []
+    if plan.complexity_capped:
+        from backend.services.pedagogy.task_posture import task_posture_lines
+        posture_lines = task_posture_lines()
+
     # The one behaviour win: target-type-aware correction routing.
     stance = _build_tutor_stance(
         plan.feedback_policy,
@@ -88,6 +96,8 @@ def render_assignment_prompt(
         affect=plan.affect,
         proficiency_gate=plan.proficiency_gate,
         asr_stance_lines=asr_lines,
+        task_posture_lines=posture_lines,
+        complexity_capped=plan.complexity_capped,
     )
 
     # D3 selective passthrough: the real task type is threaded through ONLY for

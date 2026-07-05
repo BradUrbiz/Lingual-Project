@@ -480,6 +480,26 @@ class AssignmentDebriefRouteTests(unittest.TestCase):
         self.assertEqual(body['debrief']['participation']['sessionCount'], 2)
 
     # ------------------------------------------------------------------
+    # 1b. YL D5: erasure-honesty flag appends the caveat to the roll-up
+    # ------------------------------------------------------------------
+    def test_erasure_flag_on_appends_caveat_to_rollup(self):
+        from backend.services.pedagogy.debrief import _ERASURE_CAVEAT
+        db = _DbWithSessions([])
+        client = self._client(db)
+        _login(client)
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_DEBRIEF': '1',
+                                          'PEDAGOGY_ENGINE_DEBRIEF_ROLLUP': '1',
+                                          'PEDAGOGY_ENGINE_ERASURE_HONESTY': '1'}), \
+             mock.patch(
+                 'backend.routes.curriculum_admin._require_assignment_teacher_access',
+                 return_value={'id': self._ASSIGNMENT_ID, 'class_id': 'cls-1'},
+             ):
+            resp = client.get(f'/api/teacher/assignments/{self._ASSIGNMENT_ID}/debrief')
+        caveats = resp.get_json()['debrief']['caveats']
+        self.assertEqual(caveats.count(_ERASURE_CAVEAT), 1)
+        self.assertIn('session(s)', caveats[-1])  # aggregate line still last
+
+    # ------------------------------------------------------------------
     # 2. Rollup flag off → {success: False} AND list NOT called
     # ------------------------------------------------------------------
     def test_rollup_flag_off_returns_disabled_minimal(self):

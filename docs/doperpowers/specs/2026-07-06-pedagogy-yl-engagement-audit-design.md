@@ -1,6 +1,6 @@
 # Young-Learner D7 — Engagement-Mechanics Audit
 
-Status: APPROVED 2026-07-06 (design approved in-session; implementation via ExecPlan)
+Status: SHIPPED 2026-07-06 (no flag — copy-only; commits a7b9565 impl + 2ff7ef4 docs; ExecPlan `docs/doperpowers/execplans/2026-07-06-pedagogy-yl-engagement-audit.md`)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL44 / YL53 / YL58 / YL59
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D7
 Roadmap: `docs/Pedagogy Research/young-learners/KOREA_ENTRY_ROADMAP.md` (last open D-series item)
@@ -70,8 +70,10 @@ surface. Rollback is `git revert`. Backend untouched.
 3. **Minigame copy softening** (`WordMatch`, `FlashcardFlip` only — the other two are already
    correct): replace "Score: N" chips and "{score} points" with match/correct-count framing
    ("N/M matched", "N/M correct", % accuracy); replace "Game Over!" with completion framing;
-   keep the Trophy as completion celebration. Game logic, reducers, and the
-   `saveMinigameAttempt` payload (score included) are unchanged — presentation only.
+   keep the Trophy as completion celebration. Game logic and the `saveMinigameAttempt`
+   payload are unchanged. (Amended at ship: WordMatch turned out to have no result-reporting
+   path at all, so its display-only `score` state became dead code once the currency displays
+   were removed and was deleted with them — see Decision Log.)
    Strings touched by this change get `t()` wiring with en+ko entries (KR 7-13 students are
    the audience of this very fix); a full minigame i18n sweep stays out of scope.
 4. **Remove the dead notifications section** (tab + `NOTIFICATION_SETTINGS` + its i18n keys,
@@ -124,6 +126,13 @@ surface. Rollback is `git revert`. Backend untouched.
 - **Rejected: full minigame i18n sweep** — real gap (minigame interiors are hardcoded
   English on a KR-localized surface) but a localization concern, not an engagement one;
   only strings D7 touches get wired.
+- **Amended at ship: WordMatch's dead `score` state removed** (field, initializer, `+10`
+  reducer line), a small departure from "reducers unchanged" above. Discovered during
+  implementation: WordMatch has no `onComplete`/save path — the score existed solely to
+  render the two removed currency displays. The protected invariant (saved payloads
+  unchanged) holds trivially; keeping dead state would violate the simplicity convention.
+  Flagged by the exit-gate codex review as spec drift; recorded here rather than silently
+  rewriting the approved design.
 
 ## Surprises & Discoveries
 
@@ -139,9 +148,21 @@ surface. Rollback is `git revert`. Backend untouched.
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped 2026-07-06, all acceptance met: deleted keys gone from both catalogs with zero
+orphaned references (parity gate green; codex independently verified 1279 static `t()` call
+sites), WordMatch/FlashcardFlip show counts/accuracy with completion headings and no currency,
+settings page has no notifications tab, frontend 461/461 + tsc clean, backend untouched
+(1849 OK confidence run). Exit-gate review (codex gpt-5.5 high, fresh thread — auth worked
+again this slice): zero code findings; two documentation-drift findings, both resolved (this
+spec's reducer wording amended above; ExecPlan progress state committed current). The audit's
+lasting product is the verdict record + the CLAUDE.md guardrail — the code diff was small by
+design. Lesson: "copy-only" slices still surface real structure (WordMatch's no-save-path
+discovery, the fossil streak keys proving the guardrail's necessity).
 
 ## Revision Notes
 
 - v1 (2026-07-06): initial spec from in-session brainstorm; design + minigame posture
   approved by user in-session.
+- v2 (2026-07-06, at ship): status → SHIPPED; amended the minigame change description and
+  Decision Log for the WordMatch dead-score removal (codex exit-gate finding: doc drift);
+  Outcomes & Retrospective written.

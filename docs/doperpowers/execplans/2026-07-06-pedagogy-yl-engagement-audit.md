@@ -16,12 +16,12 @@ To see it working: run the frontend test suite (all green, including the en/ko i
 
 - [x] (2026-07-05 19:20Z) Audit complete; design + spec approved by user; spec committed b932d57.
 - [x] (2026-07-05 19:30Z) ExecPlan authored.
-- [ ] Milestone 1: locale catalog hygiene (en.json + ko.json) + parity test green.
-- [ ] Milestone 2: notifications section removed from AppSettingsPage + test mock cleaned.
-- [ ] Milestone 3: WordMatch + FlashcardFlip reward grammar softened, touched strings t()-wired.
-- [ ] Milestone 4: frontend/CLAUDE.md guardrail block + roadmap D7 row.
-- [ ] Milestone 5: full validation (frontend suite + tsc -b; baseline 461 passed) + commits.
-- [ ] Exit gate: whole-branch review (codex if auth restored, else Opus 4.8 high per standing rule), spec Outcomes written, push.
+- [x] (2026-07-05 19:35Z) Milestone 1: locale catalog hygiene (en.json + ko.json; 15 keys deleted, 1 reworded, 3 added, per file) — first attempt via json.dump destroyed blank-line grouping (128-line diff), reverted and redone line-wise (20-line diff per file).
+- [x] (2026-07-05 19:37Z) Milestone 2: notifications tab/component/const removed from AppSettingsPage + test mock cleaned; parity gate 2/2 green.
+- [x] (2026-07-05 19:40Z) Milestone 3: WordMatch (score chip deleted, points → pairs-matched, dead score state removed) + FlashcardFlip ("Game Over!" → All done!, Score chip → N/M correct), touched strings t()-wired.
+- [x] (2026-07-05 19:42Z) Milestone 4: frontend/CLAUDE.md guardrail block + roadmap D7 row DONE + D-series-complete note.
+- [x] (2026-07-05 19:45Z) Milestone 5: tsc -b clean; frontend 87 files / 461 passed (baseline exactly); grep acceptance no hits (en+ko); backend confidence run 1849 OK / 15 skipped; commits a7b9565 (impl) + 2ff7ef4 (docs).
+- [x] (2026-07-05 20:10Z) Exit gate: codex review ran successfully this slice (gpt-5.5 high, fresh thread; auth restored, no Opus fallback needed). Verdict: zero code findings; i18n parity independently PASS (1279 static call sites checked); two doc-drift findings (spec's "reducers unchanged" wording vs the WordMatch dead-score removal; committed-vs-working-tree ExecPlan checklist state) — both resolved in the closing docs commit. Codex's sandbox could not execute vitest (EPERM on .vite-temp); the local run above (461/461) is the authoritative suite evidence; codex ran both tsc projects clean as its substitute. Spec Outcomes written; pushed.
 
 ## Surprises & Discoveries
 
@@ -29,6 +29,8 @@ To see it working: run the frontend test suite (all green, including the en/ko i
 - The ENTIRE `app.progress.*` block (17 keys, "Learning Progress" page) is also orphaned — no component references any of it. The "streak calendar" promise never actually rendered. We fix its copy anyway (landmine, not live bug) and leave the rest of the block for whenever that page ships.
 - `GrammarChallenge` and `ListeningQuiz` end screens were already completion-framed ("Challenge Complete" / "Session Complete", N/M + % accuracy). Only the two older games carry reward grammar.
 - All four notification toggles are decorative — local `defaultChecked` state, no persistence, no backend notification system. The "Study Reminders" copy ("Nudge me if I haven't practiced by 8 PM") is a textbook YL58 guilt-nudge, promised but unimplemented.
+- WordMatch never reports results at all — it has no `onComplete` prop (only GrammarChallenge and ListeningQuiz feed `saveMinigameAttempt`). Its `score` state existed purely to render the two currency displays; removing the displays made it dead code, so it was removed too (see Decision Log). The spec's "saved payload unchanged" acceptance holds trivially: `AppGamesPage.tsx` is untouched.
+  Evidence: grep for `onComplete` across `frontend/src/components/minigames/` hits only GrammarChallenge.tsx and ListeningQuiz.tsx; WordMatchProps is `{ wordPairs, dir, onClose }`.
 
 ## Decision Log
 
@@ -53,10 +55,28 @@ To see it working: run the frontend test suite (all green, including the en/ko i
 - Decision: WordMatch's in-game "Score: N" chip is deleted outright rather than reworded.
   Rationale: the adjacent "N/M matched" chip already conveys the same progress informationally; two chips saying the same thing in different grammars is the only reason the score chip existed.
   Date/Author: 2026-07-06 / session.
+- Decision: WordMatch's `score` state field, initializer, and `+10` reducer line were removed (a small departure from "reducers unchanged" in the spec).
+  Rationale: discovered mid-implementation that WordMatch has no result-reporting path (no `onComplete`), so once both display sites were gone the score was dead state feeding nothing — keeping it would contradict the repo's simplicity convention. The spec's intent ("saveMinigameAttempt payload unchanged") is untouched because WordMatch never fed that payload.
+  Date/Author: 2026-07-06 / session.
+- Decision: locale catalogs edited line-wise (Python line filter), not via JSON round-trip.
+  Rationale: `json.dump` destroyed the files' blank-line section grouping — a 128-deletion diff for a 34-line change; reverted before commit and redone preserving formatting (20-line diffs).
+  Date/Author: 2026-07-06 / session.
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped to spec with one recorded amendment (WordMatch dead-score removal). Final state:
+15 keys deleted + 3 added per locale catalog, one promise reworded, notifications tab gone,
+two games reframed, guardrail codified. Validation: parity 2/2, frontend 87 files / 461
+passed (baseline exactly), tsc -b clean, grep acceptance zero hits in both languages,
+backend confidence 1849 OK / 15 skipped. Exit-gate codex review: zero code findings, two
+doc-drift findings fixed before push. Two process lessons this slice: (1) the pre-filled
+Progress/Outcomes anti-pattern from the D5 retro was nearly repeated in this very plan's
+first draft — caught before the first commit; the discipline is real, not learned-once.
+(2) JSON round-tripping locale catalogs destroys their blank-line grouping — line-wise
+edits are the house method for `en.json`/`ko.json` surgery. Compared against the original
+purpose: the D-series is now complete (D1-D7 shipped, D8 was already the product's shape);
+what remains for the Korea 7-13 entry is KR voice dogfood burn-in and the separately-gated
+4-6 feasibility decision.
 
 ## Context and Orientation
 
@@ -139,3 +159,4 @@ No new dependencies, no API/type changes. The only interface touched is the i18n
 ## Revision Notes
 
 - v1 (2026-07-06): authored from the approved spec after in-session grill (brainstorm + spec review). First draft pre-filled Progress/Outcomes with anticipated results — the exact anti-pattern the D5 retro warned about — caught and reset to actual state before the first commit. Progress boxes are filled only at real stopping points.
+- v2 (2026-07-06, at close): milestones 1-5 + exit gate checked with actuals; Surprises (WordMatch no-save-path, json.dump formatting) and Decision Log (dead-score removal, line-wise locale edits) updated mid-flight; Outcomes written after the codex review. Reason: PLANS.md living-document contract.

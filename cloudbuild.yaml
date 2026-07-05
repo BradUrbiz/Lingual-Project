@@ -370,10 +370,11 @@ substitutions:
   # 2026-07-05-pedagogy-yl-session-shape-design.md, YL50/YL45). Gates the
   # session-arc stance lines + the default-template bounded-close swap for
   # child learners (age-only key, profile age<=12), both surfaces. Two-flag
-  # invariant: inert without PEDAGOGY_ENGINE_PROFICIENCY_GATE=1. NEW flags
-  # ship '0' (inert) and are flipped post-deploy; bump to '1' for durability
-  # after cutover. Rollback: --update-env-vars PEDAGOGY_ENGINE_SESSION_SHAPE=0.
-  _PEDAGOGY_ENGINE_SESSION_SHAPE: '0'
+  # invariant: inert without PEDAGOGY_ENGINE_PROFICIENCY_GATE=1.
+  # CUT OVER: deployed inert rev 00105 then flipped live on rev 00106 (2026-07-05);
+  # default bumped 0->1 for durability. Rollback:
+  # --update-env-vars PEDAGOGY_ENGINE_SESSION_SHAPE=0.
+  _PEDAGOGY_ENGINE_SESSION_SHAPE: '1'
   _REALTIME_SPECULATIVE_RESPONSE: '0'
 
 # Store images in Artifact Registry

@@ -39,7 +39,7 @@ lines), and after deploy by the flag being live in Cloud Run env.
 - [x] (2026-07-05) M3: renderer + resolver (stance `session_shape_lines` param + `shape_block`, template identity-checked close swap).
 - [x] (2026-07-05) M4: `session_shape_enabled()` + resolve threading + cloudbuild ('0') + import probe + `backend/CLAUDE.md`; 19 new tests; full suite 1816 OK / 15 skipped (baseline 1797 + 19).
 - [x] (2026-07-05) M5: exit gate — codex dispatch FAILED (revoked refresh token; interactive re-login is user-only) → fallback per repo owner rule: Claude Opus 4.8 high whole-branch review. Verdict READY-TO-MERGE; 0 major, 1 minor (LIMITATIONS (bbb) cross-ref does not enumerate `sessionShape`; fold into the M6 cutover docs), nits recorded. Merged to main + pushed.
-- [ ] M6: deploy inert (REPLACE audit) → flip → prod 200 (/ and /ko/) → durability default '1' + LIMITATIONS entry + roadmap row + spec/execplan retrospectives.
+- [x] (2026-07-05) M6: REPLACE audit zero mismatches (new flag the only sub not live, at '0') → deploy inert rev `lingual-app-00105-nls` (build 5m37s, image `fa8731a`, in-build tests green) → flip rev `lingual-app-00106-z6w` → prod `/` + `/ko/` 200, flag=1 verified live → cloudbuild default `'1'` + LIMITATIONS (ccc) + (bbb) enumeration fix + roadmap LIVE row + spec v2 retro.
 
 ## Surprises & Discoveries
 
@@ -115,7 +115,23 @@ ones that constrain implementation, so this file stands alone:
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Delivered end-to-end in one session on 2026-07-05, exactly as planned: pure
+module → plan threading → render/resolver → flag wiring → 19 tests → review →
+merge → deploy → cutover. Final state: suite 1816 OK / 15 skipped (baseline
+1797 + 19), LIVE on rev `lingual-app-00106-z6w` with cloudbuild default `'1'`.
+Against the original purpose: a shaped child's tutor prompt now carries the
+three arc lines and the bounded close on both surfaces, and every other
+learner renders byte-identically (golden tests unmodified). Two deviations
+from the happy path, both recorded in Surprises: a test-fixture slip (gated
+adult vs no-gate base conflated a D1 difference with a D6 one) and the codex
+auth failure (fallback Opus review, READY-TO-MERGE, one minor doc finding
+folded into the cutover pass). What remains is not code: behavioral burn-in
+via KR voice dogfooding, and validating the 12-16-turn anchor against
+`student_turn_count` telemetry — that validation is the explicit promotion
+gate for approach B (runtime wrap-up nudge) recorded in the spec's Decision
+Log. Lesson repeated from D2: the operative target (the unbounded close rule)
+came from reading the code, not the research — the evidence-to-code mapping
+step is where these slices earn their keep.
 
 ## Context and Orientation
 
@@ -549,3 +565,7 @@ No new dependencies, no frontend change, no migration, no new persistence.
   Log) so this plan contains no open questions. (An earlier draft of this file was
   mistakenly written with completed Progress/Outcomes sections before any implementation
   had happened; corrected to reflect actual state before the first commit.)
+- v2 2026-07-05 — completion: M5/M6 checked with real evidence (rev numbers, suite
+  count, review verdict), codex-failure + adjudication entries added to Surprises and
+  the Decision Log, Outcomes & Retrospective written. No plan-of-work changes were
+  needed during execution.

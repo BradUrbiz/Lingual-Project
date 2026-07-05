@@ -1,7 +1,8 @@
 # Young-Learner D6 — Session Shape as a Band Parameter
 
-Status: DESIGNED 2026-07-05 (approach A approved; to ship behind
-`PEDAGOGY_ENGINE_SESSION_SHAPE`, cloudbuild default `'0'`)
+Status: LIVE — CUT OVER 2026-07-05 (`PEDAGOGY_ENGINE_SESSION_SHAPE=1`, rev
+`lingual-app-00106-z6w`, cloudbuild default `'1'`; deployed inert on rev 00105
+then flipped)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL50 / YL45
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D6
 Roadmap: `docs/Pedagogy Research/young-learners/KOREA_ENTRY_ROADMAP.md`
@@ -191,9 +192,30 @@ migration, no frontend change anywhere in this slice.
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped same-day (2026-07-05), single-session direct implementation via the
+ExecPlan track (`docs/doperpowers/execplans/2026-07-05-pedagogy-yl-session-shape.md`),
+worktree branch `d6-session-shape`, 3 commits merged to `main`. 19 new tests in
+`backend/tests/test_pedagogy_session_shape.py`; full backend suite 1816 OK / 15
+skipped (baseline 1797) — golden S1 render tests passed unmodified, proving
+byte-identity off. Review: the codex dispatch failed (revoked OAuth refresh
+token — interactive re-login is user-only), so the fallback Claude Opus 4.8
+high review ran per repo owner rule: verdict READY-TO-MERGE, 0 major, 1 minor
+(the dormant-preview-key cross-reference in LIMITATIONS (bbb) did not
+enumerate `sessionShape` — fixed in the cutover doc pass), plus the D3-quirk
+adjudication that a persisted scripted row with `SCRIPTED_TASKS` off correctly
+receives the bounded close when shaped (degradation and child-bounding intents
+coincide). Deployed inert rev 00105 (REPLACE audit: zero mismatches, new flag
+`'0'`) → flipped rev `00106-z6w` → prod `/` and `/ko/` 200, flag verified live
+→ cloudbuild default bumped `'1'`; LIMITATIONS (ccc) added. One test-authoring
+slip during implementation (byte-identity fixture compared a D1-gated adult
+against the no-gate base — a D1 difference, not a D6 one) was the only
+deviation from plan. Behavioral burn-in rides KR voice dogfooding alongside
+D1/D2/D4; the 12-16-turn anchor validation against `student_turn_count`
+telemetry (research open question 4) is the promotion gate for approach B.
 
 ## Revision Notes
 
 - v1 2026-07-05 — initial spec from the approved design (approach A; B and C
   rejected/deferred in the Decision Log).
+- v2 2026-07-05 — cutover: status LIVE (rev `00106-z6w`), Outcomes &
+  Retrospective written; no design changes.

@@ -23,7 +23,7 @@ Owner: Product + Engineering
 | D3 | Scripted-read / repeat-after task family (ASR reliability lever) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00102-vbl`, `PEDAGOGY_ENGINE_SCRIPTED_TASKS=1`, cloudbuild default `'1'`, Alembic 0004 on prod). Fifth `task_type` + the builder's first practice-format radio (manual/source flows; Canvas v1-excluded); target expressions are the script; prod-verified end-to-end (create → PG CHECK → plan-preview `scripted_practice`). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-asr-posture-scripted-family-design.md`. See LIMITATIONS (zz). |
 | D4 | Child ASR posture: age/context-conditioned confidence thresholds + no-identical-reprompt retry | **LIVE — CUT OVER 2026-07-05** (same rev, `PEDAGOGY_ENGINE_ASR_POSTURE=1`, cloudbuild default `'1'`). Invariant-4 baseline line in ALL voice prompts (first live implementation) + gated YL34 retry posture + promote-back +1 + chip caution (rides the D1 gate; zero extra prompt-path reads). Prompt-internal — burn-in via KR voice dogfood. See LIMITATIONS (aaa). |
 | D5 | Erasure-aware feedback honesty (whisper LM-erasure; debrief/analytics caveats + measure our erasure rate) | [ ] |
-| D6 | Session shape as a band parameter (length/pacing; task repetition lever) | [ ] |
+| D6 | Session shape as a band parameter (length/pacing; task repetition lever) | **LIVE — CUT OVER 2026-07-05** (rev `lingual-app-00106-z6w`, `PEDAGOGY_ENGINE_SESSION_SHAPE=1`, cloudbuild default `'1'`). Pure `pedagogy/session_shape.py`; AGE-ONLY key (`age_years` 1-12 — narrower than D2 by design; assessed-novice adults NOT shaped); 3 session-arc stance lines both surfaces + default-template unbounded-close form-swap ("Close only after… success criteria" → bounded warm close on partial success); 12-16-turn anchor is a heuristic, checkable against `student_turn_count` telemetry; approach B (runtime wrap nudge) deferred pending dogfood evidence. 19 new tests, suite 1816 OK; Opus review READY-TO-MERGE (codex auth-blocked). Spec: `docs/superpowers/specs/2026-07-05-pedagogy-yl-session-shape-design.md`. See LIMITATIONS (ccc). |
 | D7 | Engagement-mechanics audit (completion framing yes; streaks/guilt/time-pressure no) | [ ] |
 | D8 | Teacher-scaffolding posture (assignment/recycling over free-practice for this market) | already the product's shape; keep |
 
@@ -59,5 +59,6 @@ Owner: Product + Engineering
 
 Order by leverage per ENGINE_DELTA: ~~D4+D3 (ASR posture + scripted family — the child-voice
 reliability pair)~~ **DONE 2026-07-05**, ~~D2 (task caps)~~ **DONE 2026-07-05** (pulled ahead
-of D6 by human decision), then D6 (session shape), D5 (erasure measurement feeds the 4-6
-feasibility decision), D7 (product audit). Add a LIMITATIONS entry at each cutover.
+of D6 by human decision), ~~D6 (session shape)~~ **DONE 2026-07-05**, then D5 (erasure
+measurement feeds the 4-6 feasibility decision), D7 (product audit). Add a LIMITATIONS entry
+at each cutover.

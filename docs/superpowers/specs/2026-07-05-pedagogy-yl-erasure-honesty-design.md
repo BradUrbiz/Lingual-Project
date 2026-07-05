@@ -1,6 +1,6 @@
 # Young-Learner D5 — Erasure-Aware Feedback Honesty
 
-Status: DRAFT — approach C approved by the human 2026-07-05 (caveats + prod meter + offline TTS eval)
+Status: LIVE — CUT OVER 2026-07-05 (`PEDAGOGY_ENGINE_ERASURE_HONESTY=1`, rev `lingual-app-00108-4qx`, cloudbuild default `'1'`; deployed inert on rev 00107 then flipped)
 Evidence: `docs/Pedagogy Research/young-learners/RESEARCH_YL_GROUNDING.md` YL29 (LM erasure 44–57% pretrained / 38% fine-tuned), YL30/YL31 (context conditioning); telemetry open question Q3
 Delta analysis: `docs/Pedagogy Research/young-learners/ENGINE_DELTA.md` §2 D5
 Roadmap: `docs/Pedagogy Research/young-learners/KOREA_ENTRY_ROADMAP.md`
@@ -223,8 +223,46 @@ no persistence, no migration, no frontend. Rollback: flip the one flag.
 
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Shipped same-day (2026-07-05) via the ExecPlan track
+(`docs/doperpowers/execplans/2026-07-05-pedagogy-yl-erasure-honesty.md`), worktree
+branch `d5-erasure-honesty`, merged `08c4347`. Suite 1849 OK / 15 skipped (baseline
+1816 + 33). Review: codex (gpt-5.5 high) ran ~20 min then stalled silent ~40 min —
+cancelled; fallback Claude Opus 4.8 high verdict READY-TO-MERGE, 0 major, 2 minor
+(meter totality on unhashable session_id; battery `category` unvalidated), both fixed
+with tests. All three surfaces prod-runtime-verified via the authenticated teacher
+API: session-debrief and roll-up caveats render (roll-up keeps its aggregate line
+last), and `realized.erasureMeter` returned REAL data matching the offline scorer
+exactly (voice recasts 3 / blind 0).
+
+**The Q3 measurement (live path, en-US bed, adult TTS `alloy`, 24 known-error
+utterances, session `019f3267-5aff-7416-a010-b13002d16700`, 24/24 turns persisted):**
+
+    preserved 19 / erased 1 / diverged 4 / dropped 0  ->  preservation 79.2%
+    erasure is CATEGORICAL: third-person -s omission erased or diverged 4/5
+      ("brother play"->"plays", "she like"->"liked", "dad work"->"worked",
+       "he watch"->"watched" — whisper resolves bare verb stems, sometimes by
+       FABRICATING past tense); past-marker / agreement / article / plural /
+       irregular-past classes survived ~100%
+    detection cross-check: 9/10 surviving rule-matched items fired
+      metric.error_detected (miss: "Last weekend, I go" — comma broke the regex)
+    end-to-end analytics invisibility: 15/24 (62.5%) = 5 ASR + 9 rule-coverage + 1 regex
+    meter calibration: 3 recasts / 0 blind — CORRECT per definition, and the live
+      log shows the tutor audibly correcting the ERASED errors with phrasing outside
+      the 5 EN recast markers -> the meter's recast-recall bound BINDS; enriching the
+      recast catalog (or a dedicated tutor-correction event) is the follow-up lever
+
+Interpretation against the evidence base: ~21% erasure even for perfectly enunciated
+synthetic adult speech is the BEST-CASE floor; YL29's 44-57% for real child speech
+remains the operative planning assumption for the 4-6 feasibility decision. The
+concentration in third-person -s (a canonical young-EFL error) means the pipeline is
+most blind exactly where young learners err most — the caveat line is not
+hypothetical. No en-US class existed in prod before this slice; the eval bed
+(class `7iaSkVPBr7vRgJS7xA74`, assignment `j8kyofJXs8mWRo1vJsPF`) is now a standing
+English-target test asset.
 
 ## Revision Notes
 
 - v1 2026-07-05 — initial spec from the approved design (approach C).
+- v2 2026-07-05 — cutover: status LIVE (rev `00108-4qx`), Outcomes & Retrospective
+  written with the measured Q3 numbers; no design changes. Review minors folded in
+  (meter session_id totality guard; battery category validation).

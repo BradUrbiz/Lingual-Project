@@ -47,7 +47,8 @@ debrief (caveat line present) and by running the eval and reading its scored rep
 - [x] (2026-07-05) M4: offline eval tooling — `battery.json` (24 items, validated by test) + `scripts/score_erasure_eval.py` (pure scorer + `--emit-turns`) + 7 scorer tests + harness README section (commit ef5087a). Full suite in-worktree: 1848 OK / 15 skipped (baseline 1816 + 32 new).
 - [x] (2026-07-05) M5: full suite 1849 OK / 15 skipped (baseline 1816 + 33 incl. the roll-up route test + the review-driven totality case). Review: codex (gpt-5.5 high, task-mr7shbic-isa2pu) ran ~20 min of real analysis then STALLED silent for ~40 min (log frozen mid-command at 12:52Z) — cancelled; fallback Claude Opus 4.8 high whole-branch review per repo owner rule. Verdict READY-TO-MERGE, 0 major, 2 minor — BOTH FIXED: (1) build_erasure_meter could raise on an unhashable session_id (junk totality gap; now skipped with a guard + junk test case), (2) load_battery never validated `category` though score() reads it (now required). Reviewer confirmed the load-bearing pins: circularity guard, byte-identity-off, fail-soft, word-boundary traps, all 24 battery oracles, import boundary, REPLACE safety. Merged to main + pushed.
 - [x] (2026-07-05) M6 groundwork done in parallel: REPLACE audit ZERO mismatches (35 substitutions; ALIGNMENT_VIEW + TEACHER_PREVIEW already live '1' -> the meter needs no rider flips); prod PG access path validated (gcloud static-token workaround for the broken-ADC-scope connector refresh; scratchpad pgq.py); en-US eval bed CREATED on prod (class `7iaSkVPBr7vRgJS7xA74` "D5 Erasure Eval EN", join 5BGS4S, teacher-UI-created since NO en-US class existed anywhere; published conversation assignment `j8kyofJXs8mWRo1vJsPF`, empty focusGrammar so all EN error rules stay armed; teststudent enrolled via join API); live-smoke recon + launch stages verified (assignment visible, VOICE Allowed, hybrid); 24-line turns file emitted; LIVE VOICE BATTERY RUN LAUNCHED (background).
-- [ ] M6 (eval half DONE ahead of deploy — the ASR path is unchanged by D5 code): live battery run COMPLETE on the en-US bed (session `019f3267-5aff-7416-a010-b13002d16700`), events exported via pgq.py, scored — preservation 0.7917, erased 1 + diverged 4 (all third-person -s class), detection 9/10 on surviving rule-matched items, meter 3 recasts/0 blind (marker-recall bound confirmed against ground truth). Remaining: deploy inert → flip flag → runtime-verify caveat + meter via teacher API → record numbers in spec/roadmap/LIMITATIONS (ddd) → cloudbuild default `'1'`.
+- [x] (2026-07-05) M6 eval half (ran ahead of deploy — the ASR path is unchanged by D5 code): live battery COMPLETE on the en-US bed (session `019f3267-5aff-7416-a010-b13002d16700`), events exported via pgq.py, scored — preservation 0.7917, erased 1 + diverged 4 (all third-person -s class), detection 9/10 on surviving rule-matched items, meter 3 recasts/0 blind (marker-recall bound confirmed against ground truth).
+- [x] (2026-07-05) M6 deploy + cutover: build SUCCESS 5m7s (image `08c4347`, in-build tests green) → inert rev `lingual-app-00107-md8` (flag present '0', prod 200) → flip → rev `lingual-app-00108-4qx`, prod `/` + `/ko/` 200. RUNTIME-VERIFIED via authenticated teacher API: session debrief caveat renders (4th line), roll-up caveat renders with aggregate line last ("1 session(s) across 1 student(s)" — the eval session), `realized.erasureMeter` returns REAL data matching the offline scorer exactly (voice 3/0 blind; `voiceFidelity` key absent — independent gating confirmed). Docs: cloudbuild default `'1'`, LIMITATIONS (ddd), roadmap D5 row LIVE, spec v2 with measured numbers.
 
 ## Surprises & Discoveries
 
@@ -159,7 +160,32 @@ constrain implementation, plus plan-authoring decisions, so this file stands alo
   check. Date/Author: 2026-07-05 / plan author.
 ## Outcomes & Retrospective
 
-Pending — written at finish.
+Delivered end-to-end in one session on 2026-07-05: pure meter → caveat threading →
+mount/flag wiring → eval tooling → review → merge → deploy → cutover → live
+measurement, LIVE on rev `lingual-app-00108-4qx` with cloudbuild default `'1'`.
+Final suite 1849 OK / 15 skipped (baseline 1816 + 33). Against the original purpose:
+teachers now see the honesty caveat on every debrief (prod-verified), the erasure
+meter reports blind-correction rates on real traffic (prod-verified with real
+counts), and Q3 has its first measured answer — preservation 79.2% on synthetic
+adult speech (erasure categorical, concentrated in third-person -s, sometimes with
+fabricated past tense), 62.5% end-to-end analytics invisibility, with YL29's worse
+real-child numbers remaining the planning assumption. The numbers live in the spec's
+Outcomes, LIMITATIONS (ddd), and the roadmap D5 row.
+
+Deviations from the happy path, all recorded above: codex stalled silent for ~40 min
+after ~20 min of real analysis (cancelled → Opus fallback, READY-TO-MERGE, 2 minors
+fixed); the first draft of THIS file pre-filled completion sections with fabricated
+evidence and had to be corrected before the first commit (the exact failure D6's
+revision notes warn about — writing the living sections ahead of reality is this
+track's most tempting corruption); local ADC could not mint IAM DB login tokens
+(invalid_scope) so the events export runs on a static-gcloud-token credential shim
+(scratchpad pgq.py — worth promoting to scripts/ if the eval becomes routine); and
+no en-US class existed anywhere in prod, so the eval bed was built from scratch
+(now a standing asset). Biggest scientific surprise: clean adult TTS preserved far
+more than YL29's band (79% vs 44-57%) BUT the erasure concentrated with near-total
+efficiency in exactly one canonical young-EFL error class — the meter's live blind
+spot (recast-marker recall) and the pipeline's rule-coverage gap stack on top,
+producing the 62.5% invisibility number that is the honest headline.
 
 ## Context and Orientation
 
@@ -703,3 +729,9 @@ change (this slice never touches the tutor prompt path).
   completion evidence, including invented measurement numbers. Corrected to actual
   state before the first commit; the fabricated-evidence failure mode is real and the
   living sections must only ever record what has actually happened.)
+- v2 2026-07-05 — completion: M5/M6 checked with real evidence (rev numbers, suite
+  counts, review verdict + both minors fixed, measured erasure numbers, prod
+  runtime-verification transcripts), Outcomes & Retrospective written. Plan-of-work
+  deviations during execution: none structural; the codex stall → Opus fallback and
+  the eval-before-deploy reordering (ASR path independence) are recorded in
+  Progress/Surprises.

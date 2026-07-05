@@ -380,9 +380,9 @@ substitutions:
   # ASR-erasure caveat on both teacher debriefs + the erasureMeter block in
   # the plan-preview realized view (blind-recast rate by modality; rides
   # ALIGNMENT_VIEW like voiceFidelity). Read-only/additive. NEW flags ship
-  # '0' (inert) and are flipped post-deploy; bump to '1' for durability
-  # after cutover. Rollback: --update-env-vars PEDAGOGY_ENGINE_ERASURE_HONESTY=0.
-  _PEDAGOGY_ENGINE_ERASURE_HONESTY: '0'
+  # CUT OVER 2026-07-05 (rev lingual-app-00108-4qx); default '1' for
+  # durability. Rollback: --update-env-vars PEDAGOGY_ENGINE_ERASURE_HONESTY=0.
+  _PEDAGOGY_ENGINE_ERASURE_HONESTY: '1'
   _REALTIME_SPECULATIVE_RESPONSE: '0'
 
 # Store images in Artifact Registry

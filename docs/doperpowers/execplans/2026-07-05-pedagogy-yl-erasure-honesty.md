@@ -41,12 +41,13 @@ debrief (caveat line present) and by running the eval and reading its scored rep
 
 - [x] (2026-07-05) Design approved by the human (approach C: caveats + prod meter + TTS eval); spec committed `dc630e1`.
 - [x] (2026-07-05) All code seams read and embedded below (debrief builders, realized-preview mount, event derivation provenance, harness `--turns` mechanism, PG `learning_events` columns).
-- [ ] M1: pure module `erasure_meter.py` + meter unit tests.
-- [ ] M2: debrief caveat threading (pure builders + both routes + `erasure_honesty_enabled()` reader) + tests.
-- [ ] M3: realized-preview mount + route tests + cloudbuild flag `'0'` + import probe + `backend/CLAUDE.md`.
-- [ ] M4: offline eval tooling — `battery.json` (24 items) + `scripts/score_erasure_eval.py` (pure scorer, `--emit-turns` mode) + scorer unit tests + harness README note.
-- [ ] M5: full suite (baseline 1816 + new); third-person whole-branch review (codex; Opus 4.8 high fallback); adjudicate; merge to main; push.
-- [ ] M6: REPLACE audit → deploy inert → flip flag → runtime-verify caveat (+ meter if the alignment-view rider can be enabled) → live TTS eval on the KR bed → score → record numbers in spec/roadmap/LIMITATIONS (ddd) → cloudbuild default `'1'`.
+- [x] (2026-07-05) M1: pure module `erasure_meter.py` + 13 meter unit tests (commit 6bcd133).
+- [x] (2026-07-05) M2: debrief caveat threading (pure builders + both routes + `erasure_honesty_enabled()` reader) + builder/route tests (commit 6bcd133).
+- [x] (2026-07-05) M3: realized-preview mount + route tests (mirroring VoiceFidelityRouteTests) + cloudbuild flag `'0'` + import probe + `backend/CLAUDE.md` (commit 6bcd133).
+- [x] (2026-07-05) M4: offline eval tooling — `battery.json` (24 items, validated by test) + `scripts/score_erasure_eval.py` (pure scorer + `--emit-turns`) + 7 scorer tests + harness README section (commit ef5087a). Full suite in-worktree: 1848 OK / 15 skipped (baseline 1816 + 32 new).
+- [x] (2026-07-05) M5: full suite 1849 OK / 15 skipped (baseline 1816 + 33 incl. the roll-up route test + the review-driven totality case). Review: codex (gpt-5.5 high, task-mr7shbic-isa2pu) ran ~20 min of real analysis then STALLED silent for ~40 min (log frozen mid-command at 12:52Z) — cancelled; fallback Claude Opus 4.8 high whole-branch review per repo owner rule. Verdict READY-TO-MERGE, 0 major, 2 minor — BOTH FIXED: (1) build_erasure_meter could raise on an unhashable session_id (junk totality gap; now skipped with a guard + junk test case), (2) load_battery never validated `category` though score() reads it (now required). Reviewer confirmed the load-bearing pins: circularity guard, byte-identity-off, fail-soft, word-boundary traps, all 24 battery oracles, import boundary, REPLACE safety. Merged to main + pushed.
+- [x] (2026-07-05) M6 groundwork done in parallel: REPLACE audit ZERO mismatches (35 substitutions; ALIGNMENT_VIEW + TEACHER_PREVIEW already live '1' -> the meter needs no rider flips); prod PG access path validated (gcloud static-token workaround for the broken-ADC-scope connector refresh; scratchpad pgq.py); en-US eval bed CREATED on prod (class `7iaSkVPBr7vRgJS7xA74` "D5 Erasure Eval EN", join 5BGS4S, teacher-UI-created since NO en-US class existed anywhere; published conversation assignment `j8kyofJXs8mWRo1vJsPF`, empty focusGrammar so all EN error rules stay armed; teststudent enrolled via join API); live-smoke recon + launch stages verified (assignment visible, VOICE Allowed, hybrid); 24-line turns file emitted; LIVE VOICE BATTERY RUN LAUNCHED (background).
+- [ ] M6 (eval half DONE ahead of deploy — the ASR path is unchanged by D5 code): live battery run COMPLETE on the en-US bed (session `019f3267-5aff-7416-a010-b13002d16700`), events exported via pgq.py, scored — preservation 0.7917, erased 1 + diverged 4 (all third-person -s class), detection 9/10 on surviving rule-matched items, meter 3 recasts/0 blind (marker-recall bound confirmed against ground truth). Remaining: deploy inert → flip flag → runtime-verify caveat + meter via teacher API → record numbers in spec/roadmap/LIMITATIONS (ddd) → cloudbuild default `'1'`.
 
 ## Surprises & Discoveries
 
@@ -70,6 +71,31 @@ debrief (caveat line present) and by running the eval and reading its scored rep
 - Observation (design-time): `e2e/voice-harness` already supports scripted multi-turn
   injection (`node harness.js --turns=<file>`, one utterance per line, `#` comments
   skipped) — the eval driver reduces to a battery-to-turns emitter plus a runbook.
+- Observation (M6 LIVE EVAL, the headline numbers — session
+  `019f3267-5aff-7416-a010-b13002d16700`, 24/24 turns persisted, no VAD merging):
+  **preservation 79.2%** (19 preserved / 1 erased / 4 diverged / 0 dropped) on clean
+  adult TTS — an ~21% erasure floor on our exact live path even for perfectly
+  enunciated synthetic speech. The erasure is CATEGORICAL, not uniform:
+  third-person -s omission was erased/diverged 4/5 times ("brother play"->"plays",
+  "she like"->"liked", "dad work"->"worked", "he watch"->"watched" — the LM resolves
+  bare verb stems, sometimes by fabricating PAST TENSE, erasing the real error and
+  inventing a different utterance), while past-marker/agreement/article/plural/
+  irregular-past errors survived ~100%. End-to-end analytics invisibility: 15/24
+  injected errors (62.5%) produced no metric.error_detected at their turn =
+  5 ASR-erased + 9 outside ERROR_RULES coverage + 1 regex miss (a3 "Last weekend, I
+  go" — comma broke `\blast weekend i go\b`; detection on surviving rule-matched
+  items was otherwise 9/10). YL29's 44-57% erasure for REAL child speech remains the
+  operative planning assumption; our number is the synthetic-adult best case.
+- Observation (M6 live eval, meter calibration): the meter read voice recasts 3 /
+  blind 0 — all three marker-matching recasts landed on turns where ERROR_RULES had
+  fired (sighted), CORRECT per its definition. But the live log shows the tutor
+  audibly correcting the ERASED third-person errors (turns 9-11) with phrasing like
+  "Let's say it like this: ..." that matches none of the 5 recast markers — so those
+  blind corrections produced no feedback.recast event and the meter never saw them.
+  The calibration verdict: the meter is CONSERVATIVE, bounded by recast-marker
+  recall exactly as the spec documents; enriching the EN recast catalog (or emitting
+  a dedicated tutor-correction event) is the identified follow-up lever, recorded in
+  LIMITATIONS (ddd).
 - Observation (design-time, M6-relevant): the meter surfaces only inside gates that may
   be OFF in prod — it rides the realized block, which requires
   `PEDAGOGY_ENGINE_ALIGNMENT_VIEW=1` (and the plan-preview route requires

@@ -28,6 +28,7 @@ from backend.services.pedagogy.assignment_debrief import build_assignment_debrie
 from backend.services.pedagogy.debrief import build_session_debrief
 from backend.services.pedagogy.alignment import build_alignment
 from backend.services.pedagogy.uptake import build_target_uptake
+from backend.services.pedagogy.erasure_meter import build_erasure_meter
 from backend.services.pedagogy.voice_fidelity import build_voice_fidelity
 from backend.services.pedagogy.integration import (
     alignment_view_enabled,
@@ -36,6 +37,7 @@ from backend.services.pedagogy.integration import (
     scripted_tasks_enabled,
     teacher_preview_enabled,
     uptake_trace_enabled,
+    erasure_honesty_enabled,
     voice_fidelity_enabled,
 )
 from backend.services.pedagogy.plan import compile_prompt_plan, serialize_plan_preview
@@ -1027,7 +1029,7 @@ def create_curriculum_admin_blueprint(deps: RouteDeps) -> Blueprint:
             # session -> assignment -> class -> teacher access (404/403 as usual).
             _require_assignment_teacher_access(deps, session_record.get('assignment_id'))
             try:
-                debrief = build_session_debrief(session_record)
+                debrief = build_session_debrief(session_record, erasure_caveat=erasure_honesty_enabled())
             except Exception:
                 logger.exception('debrief assembly failed; returning minimal debrief (session_id=%s)', session_id)
                 debrief = {'sessionId': session_id, 'status': session_record.get('status'),
@@ -1054,14 +1056,14 @@ def create_curriculum_admin_blueprint(deps: RouteDeps) -> Blueprint:
             return jsonify({'success': False, 'error': str(exc)}), 404
         try:
             sessions = deps.db.list_assignment_practice_sessions(assignment_id)
-            debrief = build_assignment_debrief(sessions)
+            debrief = build_assignment_debrief(sessions, erasure_caveat=erasure_honesty_enabled())
         except DbUnavailableError as exc:
             # Transient DB outage -> retryable 503, NOT a fake-empty debrief that reads
             # as "no coaching happened" to the teacher.
             return jsonify(exc.to_payload()), 503
         except Exception:
             logger.exception('assignment debrief assembly failed (assignment_id=%s)', assignment_id)
-            debrief = build_assignment_debrief([])  # fail-soft: minimal, caveats present
+            debrief = build_assignment_debrief([], erasure_caveat=erasure_honesty_enabled())  # fail-soft: minimal, caveats present
         return jsonify({'success': True, 'debrief': debrief})
 
     @bp.route('/api/teacher/assignments/<assignment_id>/plan-preview', methods=['GET'])
@@ -1139,6 +1141,26 @@ def create_curriculum_admin_blueprint(deps: RouteDeps) -> Blueprint:
                                         'voice fidelity derivation failed; voiceFidelity=None '
                                         '(assignment_id=%s)', assignment_id)
                                     preview['realized']['voiceFidelity'] = None
+                            if erasure_honesty_enabled():
+                                # Own nested fail-soft: a meter failure must NOT null
+                                # the realized block. Internal measurement: counts
+                                # only, never content (YL D5).
+                                try:
+                                    em_events = deps.db.list_assignment_learning_events(
+                                        assignment_id,
+                                        event_types=[
+                                            'student.turn', 'feedback.recast',
+                                            'metric.error_detected',
+                                            'metric.repeated_error',
+                                        ],
+                                    )
+                                    preview['realized']['erasureMeter'] = build_erasure_meter(
+                                        em_events)
+                                except Exception:
+                                    logger.exception(
+                                        'erasure meter derivation failed; erasureMeter=None '
+                                        '(assignment_id=%s)', assignment_id)
+                                    preview['realized']['erasureMeter'] = None
                     except Exception:
                         logger.exception(
                             'alignment realized join failed; omitting realized '

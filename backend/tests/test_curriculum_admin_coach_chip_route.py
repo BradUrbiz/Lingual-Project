@@ -358,6 +358,36 @@ class DebriefRouteTestCase(unittest.TestCase):
         self.assertEqual(body['debrief']['sessionId'], self._SESSION_ID)
 
     # -----------------------------------------------------------------
+    # 3b. YL D5: erasure-honesty flag appends the ASR-erasure caveat
+    # -----------------------------------------------------------------
+    def test_erasure_flag_on_appends_caveat(self):
+        from backend.services.pedagogy.debrief import _ERASURE_CAVEAT
+        client = self._client_with_session(self._OWNER_SESSION)
+        _login(client)
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_DEBRIEF': '1',
+                                          'PEDAGOGY_ENGINE_ERASURE_HONESTY': '1'}), \
+             mock.patch(
+                 'backend.routes.curriculum_admin._require_assignment_teacher_access',
+                 return_value={'id': self._ASSIGNMENT_ID, 'class_id': 'cls-1'},
+             ):
+            resp = client.get(f'/api/teacher/practice-sessions/{self._SESSION_ID}/debrief')
+        caveats = resp.get_json()['debrief']['caveats']
+        self.assertEqual(caveats.count(_ERASURE_CAVEAT), 1)
+
+    def test_erasure_flag_off_no_caveat(self):
+        from backend.services.pedagogy.debrief import _ERASURE_CAVEAT
+        client = self._client_with_session(self._OWNER_SESSION)
+        _login(client)
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_DEBRIEF': '1',
+                                          'PEDAGOGY_ENGINE_ERASURE_HONESTY': ''}), \
+             mock.patch(
+                 'backend.routes.curriculum_admin._require_assignment_teacher_access',
+                 return_value={'id': self._ASSIGNMENT_ID, 'class_id': 'cls-1'},
+             ):
+            resp = client.get(f'/api/teacher/practice-sessions/{self._SESSION_ID}/debrief')
+        self.assertNotIn(_ERASURE_CAVEAT, resp.get_json()['debrief']['caveats'])
+
+    # -----------------------------------------------------------------
     # 4. Non-owner teacher → 403
     # -----------------------------------------------------------------
     def test_non_owner_teacher_returns_403(self):
@@ -448,6 +478,26 @@ class AssignmentDebriefRouteTests(unittest.TestCase):
         body = resp.get_json()
         self.assertTrue(body['success'])
         self.assertEqual(body['debrief']['participation']['sessionCount'], 2)
+
+    # ------------------------------------------------------------------
+    # 1b. YL D5: erasure-honesty flag appends the caveat to the roll-up
+    # ------------------------------------------------------------------
+    def test_erasure_flag_on_appends_caveat_to_rollup(self):
+        from backend.services.pedagogy.debrief import _ERASURE_CAVEAT
+        db = _DbWithSessions([])
+        client = self._client(db)
+        _login(client)
+        with mock.patch.dict(os.environ, {'PEDAGOGY_ENGINE_DEBRIEF': '1',
+                                          'PEDAGOGY_ENGINE_DEBRIEF_ROLLUP': '1',
+                                          'PEDAGOGY_ENGINE_ERASURE_HONESTY': '1'}), \
+             mock.patch(
+                 'backend.routes.curriculum_admin._require_assignment_teacher_access',
+                 return_value={'id': self._ASSIGNMENT_ID, 'class_id': 'cls-1'},
+             ):
+            resp = client.get(f'/api/teacher/assignments/{self._ASSIGNMENT_ID}/debrief')
+        caveats = resp.get_json()['debrief']['caveats']
+        self.assertEqual(caveats.count(_ERASURE_CAVEAT), 1)
+        self.assertIn('session(s)', caveats[-1])  # aggregate line still last
 
     # ------------------------------------------------------------------
     # 2. Rollup flag off → {success: False} AND list NOT called

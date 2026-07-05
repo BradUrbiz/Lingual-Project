@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.services.pedagogy.debrief import build_session_debrief, _ASK_KINDS, _CAVEATS, _d, _i, _l
+from backend.services.pedagogy.debrief import build_session_debrief, _ASK_KINDS, _CAVEATS, _ERASURE_CAVEAT, _d, _i, _l
 
 MAX_SUGGESTIONS = 4
 TOP_N = 10
@@ -71,7 +71,7 @@ def _suggested_next(participation, promotions, affect, help_usage) -> list[str]:
     return out[:MAX_SUGGESTIONS]
 
 
-def build_assignment_debrief(session_records: list) -> dict:
+def build_assignment_debrief(session_records: list, *, erasure_caveat: bool = False) -> dict:
     """Aggregate practice_session records into an assignment-level coaching
     roll-up. Pure, stdlib-only, no DB/LLM/store. Total / no-raise. See the
     S4.2b design spec §3 for the full shape."""
@@ -176,6 +176,9 @@ def build_assignment_debrief(session_records: list) -> dict:
     affect = {"byReadiness": dict(affect_by_readiness), "sessionsWithSignal": affect_sessions}
 
     caveats = list(_CAVEATS)
+    if erasure_caveat:
+        # D5: appended before the aggregate-count line so that line stays last.
+        caveats.append(_ERASURE_CAVEAT)
     caveats.append(
         f"This roll-up aggregates {participation['sessionCount']} session(s) across "
         f"{participation['studentCount']} student(s); per-student detail is in each session debrief."

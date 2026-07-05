@@ -215,6 +215,7 @@ class ImportBoundaryTestCase(unittest.TestCase):
             "import backend.services.pedagogy.asr_posture\n"
             "import backend.services.pedagogy.task_posture\n"
             "import backend.services.pedagogy.session_shape\n"
+            "import backend.services.pedagogy.erasure_meter\n"
             "forbidden = sorted(\n"
             "    m for m in sys.modules\n"
             "    if 'openai' in m.lower()\n"

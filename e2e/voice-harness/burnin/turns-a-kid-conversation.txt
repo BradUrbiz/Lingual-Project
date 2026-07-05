@@ -1,0 +1,21 @@
+# Session A — gated learner (profile age 10), "Weekend Plan (YL burn-in)" (decision_making).
+# Probes: D1 recast-not-prompt (3rd-person -s repeated 5x, past tense 2x),
+# D2 turbulence (2 consecutive stalls), D4 mishearing posture (2 garbled turns),
+# D6 wrap steer (new-scene bait after learner turn 13), D2 one-question-per-turn (graded across all tutor turns).
+Hello! I want plan my weekend with you.
+Yesterday I go to the park with my brother.
+My brother play soccer every day.
+She like the movies very much.
+Um... I don't know.
+Yes.
+I want to go swimming. My friend go with me sometimes.
+Brr flargle mmm woop bree.
+Flargle woop... snee brr.
+OK! Let's go to the pool on Saturday.
+How about a movie on Sunday? She like cartoons.
+My mom work on Sunday morning, so afternoon is good.
+Yesterday I watch a cartoon about a dragon.
+Can we also talk about my birthday party?
+I want to invite ten friends to my party.
+We can play games and eat cake together.
+OK. Thank you!

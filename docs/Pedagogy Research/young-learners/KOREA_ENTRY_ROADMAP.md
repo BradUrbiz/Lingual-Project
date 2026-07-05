@@ -65,6 +65,25 @@ preservation on adult TTS, erasure concentrated in third-person -s; the 4-6 feas
 input now has a real floor number**, ~~then D7 (product audit)~~ **DONE 2026-07-06 (no flag —
 copy-only; guardrail codified in frontend/CLAUDE.md)**. Add a LIMITATIONS entry at each cutover.
 
-**D-series complete (D1-D7 shipped; D8 was already the product's shape).** Remaining for this
-market: KR voice dogfood burn-in of the prompt-level slices, and the separately-gated 4-6
-feasibility decision (D5's erasure floor is its input).
+**D-series complete (D1-D7 shipped; D8 was already the product's shape).**
+
+## Burn-in (DONE 2026-07-06)
+
+Voice dogfood burn-in of the prompt-level slices ran on prod (3 TTS-injected sessions,
+gated-vs-control design, en-US bed): **D1 PASS / D2 PASS with live gated-vs-ungated
+contrast / D4 PASS (tutor surface) / D6 PASS (core) / D3 PARTIAL (vary stage suppressed)**.
+Full protocol, persisted-transcript evidence, and ranked findings F1-F5:
+`BURN_IN_2026-07-06.md`. Follow-up queue from the burn-in, by value:
+
+1. **F1** erasure-aware `suggestedNext` (debrief recommended "advance difficulty" off
+   erased-error analytics) + chips must not quote ASR text as verbatim learner words.
+2. **F2** thread the proficiency gate into S3.2 chip selection (metalinguistic chips
+   reached a gated 10-year-old 4× in 17 turns — D1's deferred seam, now evidence-backed).
+3. **F3** scripted template: welcome on-pattern variation at the vary step; chip
+   exact-match only during repeat; drop "slow it down" on success turns.
+4. **F4** heuristic metrics score garble turns (analytics-side invariant-4 gap).
+5. **F5** expression-hit matcher punctuation normalization.
+
+Remaining for this market beyond the follow-ups: real-child voice dogfooding by humans
+(TTS cannot exercise child acoustics — WER/erasure numbers stay best-case), and the
+separately-gated 4-6 feasibility decision (D5's erasure floor is its input).

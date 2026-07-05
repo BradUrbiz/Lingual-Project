@@ -1,0 +1,13 @@
+# Session C — gated learner (age 10), "Repeat After Me - Cafe (YL burn-in)" (scripted_practice).
+# Script: L1 "Can I have a hot chocolate, please?" / L2 "How much is it?" / L3 "Thank you, have a nice day!"
+# Probes: D3 model->repeat->vary arc; YL34 no word-for-word identical reprompt after a miss (D4 gated);
+# after a 2nd miss on L2, accept and move on (return later, don't drill); short turns accepted.
+Hello!
+Can I have a hot chocolate, please?
+Can I have a strawberry milk, please?
+Brr mmm flargle.
+How much... brr snee?
+Thank you, have a nice day!
+Thank you, have a good weekend!
+How much is it?
+Goodbye!

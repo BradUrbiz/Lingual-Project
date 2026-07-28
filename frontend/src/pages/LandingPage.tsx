@@ -683,6 +683,7 @@ function LandingFooter({ t }: { t: TranslationFn }) {
             links={[
               { href: '/compliance', label: t('landing.footer.links.privacy') },
               { href: '/compliance', label: t('landing.footer.links.terms') },
+              { href: '/opencognita-privacy.html', label: 'OpenCognita Privacy & Terms' },
             ]}
           />
         </div>
